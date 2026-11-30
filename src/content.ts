@@ -1,51 +1,235 @@
-export type Skill = { name: string; category: string; level: 'Hands-on' | 'Familiar' | 'Exploring'; description: string; related: string[]; project?: string };
+// Single source of truth for everything the site says about me.
+// Components only render this data — edit here, not in JSX.
+
 export const profile = {
-  name: 'Elnurbek Ziyotov', title: 'Software Developer', subtitle: 'Python Backend Engineer',
-  email: '', github: '', linkedin: '', education: 'PDP University', program: 'Software Development and Programming', status: 'Third-year student'
+  name: 'Elnurbek Ziyotov',
+  first: 'Elnurbek',
+  last: 'Ziyotov',
+  handle: 'elnurbek',
+  role: 'Python Backend Developer',
+  location: 'Uzbekistan · UTC+5',
+  email: 'elnurbekziyatov8900@gmail.com',
+  phone: '+998773743212',
+  phoneDisplay: '+998 77 374 32 12',
+  telegram: 'https://t.me/Valutrix',
+  telegramHandle: '@Valutrix',
+  github: 'https://github.com/elnurbekziyatov8900-create',
+  githubHandle: 'elnurbekziyatov8900-create',
+  linkedin: 'https://www.linkedin.com/in/elnur-ziyatov-394b95419',
+  university: 'PDP University',
+  program: 'Software Development & Programming',
+  year: 3,
 };
-export const skills: Skill[] = [
-  {name:'Python',category:'Languages',level:'Hands-on',description:'Primary language for backend services, automation, bots, and AI-enabled applications.',related:['FastAPI','SQLAlchemy','aiogram'],project:'Marketplace · Family Birthday Assistant · ZIYO AI Bot'},
-  {name:'SQL',category:'Languages',level:'Hands-on',description:'Querying relational data and reasoning about structured records and relationships.',related:['PostgreSQL','SQLAlchemy']},
-  {name:'JavaScript',category:'Web',level:'Familiar',description:'Browser-side programming and frontend integration.',related:['React','Vite']},
-  {name:'TypeScript',category:'Web',level:'Familiar',description:'Typed JavaScript for more predictable frontend code.',related:['React','Vite']},
-  {name:'HTML & CSS',category:'Web',level:'Hands-on',description:'Semantic markup, responsive layouts, and interface styling.',related:['Responsive design','Accessibility']},
-  {name:'FastAPI',category:'Backend',level:'Hands-on',description:'Python API development with request validation, dependency injection, and OpenAPI documentation.',related:['Pydantic','SQLAlchemy','REST APIs'],project:'IELTS ZONE · Marketplace · ZIYO AI Bot'},
-  {name:'Pydantic',category:'Backend',level:'Hands-on',description:'Schema validation and typed data boundaries for Python applications.',related:['FastAPI','API contracts']},
-  {name:'SQLAlchemy',category:'Backend',level:'Hands-on',description:'ORM-based database access, including async application patterns.',related:['PostgreSQL','Alembic','AsyncIO'],project:'Family Birthday Assistant'},
-  {name:'Alembic',category:'Backend',level:'Hands-on',description:'Versioned schema migrations for SQLAlchemy-backed applications.',related:['SQLAlchemy','PostgreSQL']},
-  {name:'AsyncIO',category:'Backend',level:'Hands-on',description:'Asynchronous I/O patterns for network-bound Python applications.',related:['FastAPI','aiogram']},
-  {name:'aiogram',category:'Backend',level:'Hands-on',description:'Asynchronous Telegram bot development and message handling.',related:['Telegram Bot API','APScheduler'],project:'Family Birthday Assistant · ZIYO AI Bot'},
-  {name:'PostgreSQL',category:'Data',level:'Hands-on',description:'Primary relational database for persistent application data and structured records.',related:['SQLAlchemy','Alembic','Docker'],project:'Marketplace · Family Birthday Assistant'},
-  {name:'Redis',category:'Data',level:'Familiar',description:'In-memory data store commonly used for caching and fast access patterns.',related:['Caching','Service integration'],project:'Marketplace · ZIYO AI Bot'},
-  {name:'Qdrant',category:'Data',level:'Familiar',description:'Vector database for similarity search and retrieval workflows.',related:['Embeddings','RAG'],project:'ZIYO AI Bot'},
-  {name:'Docker',category:'Infrastructure',level:'Hands-on',description:'Packaging application components into repeatable container environments.',related:['Docker Compose','Container networking'],project:'Marketplace · Family Birthday Assistant'},
-  {name:'Docker Compose',category:'Infrastructure',level:'Hands-on',description:'Running multi-container local environments with explicit service configuration.',related:['Docker','PostgreSQL','Redis']},
-  {name:'AWS EC2',category:'Infrastructure',level:'Familiar',description:'Virtual server deployment and basic cloud-hosted application operations.',related:['Linux','SSH','Nginx']},
-  {name:'Nginx',category:'Infrastructure',level:'Familiar',description:'Web server and reverse-proxy configuration for application deployment.',related:['AWS EC2','HTTPS']},
-  {name:'Git & GitHub',category:'Tools',level:'Hands-on',description:'Version control, repository workflows, branches, and remote collaboration.',related:['Code review','Deployment']},
-  {name:'Apache Kafka',category:'Architecture',level:'Familiar',description:'Message-broker concepts for event-driven and asynchronous service communication.',related:['Producer-consumer','Microservices'],project:'Marketplace'},
-  {name:'Microservices',category:'Architecture',level:'Familiar',description:'Service boundaries and communication patterns explored in a multi-service marketplace.',related:['API Gateway','Kafka','REST APIs'],project:'Marketplace'},
-  {name:'SOLID & design patterns',category:'Architecture',level:'Familiar',description:'Principles and patterns for responsibility boundaries, extensibility, and maintainable code.',related:['Separation of concerns','Dependency injection']},
-  {name:'Google Gemini',category:'AI',level:'Hands-on',description:'Integrating an LLM API into application workflows; this is API integration, not model training.',related:['AI agents','Prompt design'],project:'ZIYO AI Bot'},
-  {name:'RAG & embeddings',category:'AI',level:'Familiar',description:'Retrieval workflows that ground language-model responses in relevant external knowledge.',related:['Qdrant','BGE-M3','Google Gemini'],project:'ZIYO AI Bot'},
-  {name:'BGE-M3',category:'AI',level:'Familiar',description:'Embedding model used in retrieval-oriented application configurations.',related:['Embeddings','Qdrant']},
-  {name:'Whisper',category:'AI',level:'Familiar',description:'Speech-to-text capability for voice-enabled application workflows.',related:['Voice processing','Telegram'],project:'ZIYO AI Bot'},
-  {name:'n8n',category:'AI',level:'Exploring',description:'Workflow orchestration for connecting services and automating multi-step processes.',related:['AI workflows','API integration']},
-  {name:'React & Vite',category:'Web',level:'Familiar',description:'Component-based frontend development and modern frontend tooling.',related:['TypeScript','REST APIs']},
-  {name:'Linux, SSH & Ubuntu',category:'Infrastructure',level:'Familiar',description:'Command-line server access, basic operations, logs, and troubleshooting.',related:['AWS EC2','Nginx','Docker']},
-  {name:'APScheduler',category:'Backend',level:'Hands-on',description:'Scheduled background jobs such as daily birthday reminder checks.',related:['aiogram','AsyncIO'],project:'Family Birthday Assistant'}
+
+export const tagline =
+  'I build APIs, Telegram bots and AI-backed services in Python — and ship them in containers to real servers.';
+
+export const about = [
+  'Third-year Software Development student at PDP University who learns by shipping. Most of my work lives on the backend: FastAPI services, PostgreSQL schemas with Alembic migrations, async Telegram bots on aiogram, and Docker Compose environments that come up with one command.',
+  'Lately I wire language models into real workflows — retrieval with Qdrant and BGE-M3 embeddings, Gemini for generation, Whisper for voice — and put things on servers with Nginx, pm2 and GitHub Actions on AWS EC2.',
 ];
-export const projects = [
- {number:'01',name:'IELTS ZONE',kind:'Learning platform',status:'In development',summary:'An IELTS learning platform concept combining structured learning workflows with AI-assisted tutoring and assessment.',problem:'Bring learning content, assessments, user roles, and AI-assisted practice into a coherent product experience.',stack:['Python','FastAPI','PostgreSQL','Redis','Docker','AI integration'],details:['API-first backend direction','Role-based access and learning workflows','AI tutor and voice features are implementation-dependent'],architecture:['Client applications','FastAPI application layer','PostgreSQL · Redis','External AI services'],note:'Some infrastructure and product features are planned; confirm repository state before presenting them as implemented.'},
- {number:'02',name:'Marketplace / Microservices',kind:'Distributed application',status:'Project work',summary:'A multi-service marketplace architecture exploring service boundaries, API gateway routing, and supporting infrastructure.',problem:'Separate product, user, order, and notification responsibilities while keeping inter-service contracts explicit.',stack:['FastAPI','API Gateway','PostgreSQL','Redis','Kafka','Docker Compose'],details:['Gateway and service separation','HTTP communication between selected services','Kafka should be shown only for flows that actually publish or consume events'],architecture:['Client','API Gateway','Product · User · Order · Notification','PostgreSQL · Redis · Kafka'],note:'Architecture summary reflects the known development setup; verify each communication path against the repository.'},
- {number:'03',name:'Family Birthday Assistant',kind:'Telegram automation',status:'Working locally',summary:'A Telegram bot that stores birthday records and schedules daily reminders for a family group.',problem:'Keep birthday information in a database and automate timely, formatted messages without manual daily checks.',stack:['Python','aiogram','PostgreSQL','SQLAlchemy','APScheduler','Docker Compose'],details:['Database-backed birthday records','Scheduled reminder job at 09:00 Asia/Tashkent (if still configured)','Containerized bot and database development environment'],architecture:['Telegram Bot API','aiogram handlers','Application services','SQLAlchemy → PostgreSQL'],note:'The schedule and deployment state should be rechecked before public release.'},
- {number:'04',name:'ZIYO AI Bot',kind:'AI assistant',status:'Development',summary:'A Telegram assistant integrating language-model responses with retrieval and voice-processing components.',problem:'Combine text or voice input, relevant context retrieval, and AI-generated responses in a single bot workflow.',stack:['Python','aiogram','FastAPI','PostgreSQL','Qdrant','Redis','Gemini','BGE-M3','Whisper'],details:['LLM API integration rather than foundation-model training','Retrieval and vector-search components','Voice processing configured as part of the workflow'],architecture:['Telegram text / voice','Input processing','Retrieval · Qdrant','LLM API → response'],note:'Treat the diagram as a high-level map until verified against the current codebase.'}
+
+export const focus = ['REST APIs', 'Data modelling', 'Async bots', 'RAG pipelines', 'Deployment'];
+
+export type Level = 'core' | 'used' | 'learning';
+export type StackGroup = { group: string; items: { name: string; level: Level }[] };
+
+export const stack: StackGroup[] = [
+  {
+    group: 'languages',
+    items: [
+      { name: 'Python', level: 'core' },
+      { name: 'SQL', level: 'core' },
+      { name: 'JavaScript', level: 'used' },
+      { name: 'TypeScript', level: 'used' },
+      { name: 'HTML/CSS', level: 'core' },
+    ],
+  },
+  {
+    group: 'backend',
+    items: [
+      { name: 'FastAPI', level: 'core' },
+      { name: 'Pydantic', level: 'core' },
+      { name: 'SQLAlchemy', level: 'core' },
+      { name: 'Alembic', level: 'core' },
+      { name: 'AsyncIO', level: 'core' },
+      { name: 'aiogram', level: 'core' },
+      { name: 'APScheduler', level: 'core' },
+      { name: 'Node.js', level: 'used' },
+      { name: 'Express', level: 'used' },
+      { name: 'Socket.IO', level: 'used' },
+    ],
+  },
+  {
+    group: 'data',
+    items: [
+      { name: 'PostgreSQL', level: 'core' },
+      { name: 'Redis', level: 'used' },
+      { name: 'MongoDB', level: 'used' },
+      { name: 'Qdrant', level: 'used' },
+      { name: 'Kafka', level: 'learning' },
+    ],
+  },
+  {
+    group: 'ai',
+    items: [
+      { name: 'Gemini API', level: 'core' },
+      { name: 'RAG', level: 'used' },
+      { name: 'BGE-M3', level: 'used' },
+      { name: 'Whisper', level: 'used' },
+      { name: 'n8n', level: 'learning' },
+    ],
+  },
+  {
+    group: 'infra',
+    items: [
+      { name: 'Docker', level: 'core' },
+      { name: 'Docker Compose', level: 'core' },
+      { name: 'Linux/SSH', level: 'used' },
+      { name: 'Nginx', level: 'used' },
+      { name: 'AWS EC2', level: 'used' },
+      { name: 'GitHub Actions', level: 'used' },
+      { name: 'pm2', level: 'used' },
+      { name: 'Git', level: 'core' },
+    ],
+  },
+  {
+    group: 'frontend',
+    items: [
+      { name: 'React', level: 'used' },
+      { name: 'Vite', level: 'used' },
+      { name: 'EJS', level: 'used' },
+    ],
+  },
 ];
-export const timeline = [
- {step:'01',title:'Application development',text:'Build Python applications and develop habits around readable modules and explicit responsibilities.'},
- {step:'02',title:'API & data engineering',text:'Work with FastAPI, relational modeling, SQLAlchemy, migrations, validation, and asynchronous I/O.'},
- {step:'03',title:'System integration',text:'Connect services, bots, databases, caches, and external APIs into practical workflows.'},
- {step:'04',title:'Distributed applications',text:'Explore service boundaries, API gateways, Kafka concepts, and containerized multi-service environments.'},
- {step:'05',title:'AI-enabled software',text:'Integrate LLM APIs, retrieval, embeddings, and speech-to-text into application experiences.'},
- {step:'06',title:'Delivery & operations',text:'Develop deployment awareness through Docker, Linux, SSH, Nginx, and AWS EC2.'}
+
+export type Project = {
+  slug: string;
+  name: string;
+  kind: string;
+  status: 'live' | 'shipped' | 'in progress';
+  year: string;
+  summary: string;
+  built: string[];
+  stack: string[];
+  repo?: string;
+};
+
+const gh = (repo: string) => `${profile.github}/${repo}`;
+
+export const projects: Project[] = [
+  {
+    slug: 'family-birthday-assistant',
+    name: 'Family Birthday Assistant',
+    kind: 'Telegram bot',
+    status: 'live',
+    year: '2026',
+    summary:
+      'A family Telegram bot that keeps everyone’s birthdays in PostgreSQL and posts a personalised greeting — with photo and music — to the right group every morning.',
+    built: [
+      'Multi-group schedules: each Telegram group owns its own birthday table',
+      'Daily APScheduler job sends greetings with attached photo and audio',
+      'Admin-only commands guarded by aiogram middleware',
+      'Auto-migrates the stored chat ID when a group becomes a supergroup',
+      'Alembic migrations, Docker Compose for bot + database',
+      'Slow-command logging that never writes message text to logs',
+    ],
+    stack: ['Python', 'aiogram', 'PostgreSQL', 'SQLAlchemy', 'Alembic', 'APScheduler', 'AsyncIO', 'Docker Compose'],
+    repo: gh('Birthday-Reminder-bot'),
+  },
+  {
+    slug: 'ziyo-ai-bot',
+    name: 'ZIYO AI Bot',
+    kind: 'AI assistant',
+    status: 'in progress',
+    year: '2026',
+    summary:
+      'A Telegram assistant that answers from its own knowledge base: voice or text in, relevant context retrieved from a vector store, grounded answer out.',
+    built: [
+      'RAG pipeline: BGE-M3 embeddings stored and searched in Qdrant',
+      'Gemini API generates answers grounded in retrieved context',
+      'Voice messages transcribed with Whisper before retrieval',
+      'FastAPI service layer behind the aiogram bot; Redis for fast state',
+    ],
+    stack: ['Python', 'aiogram', 'FastAPI', 'Gemini API', 'RAG', 'Qdrant', 'BGE-M3', 'Whisper', 'Redis', 'PostgreSQL'],
+  },
+  {
+    slug: 'messenger',
+    name: 'Messenger',
+    kind: 'Real-time web app',
+    status: 'shipped',
+    year: '2026',
+    summary:
+      'A full-stack messaging app with private and group chats, media, voice notes and live presence — built on WebSockets.',
+    built: [
+      'JWT access + refresh tokens, refresh in an httpOnly cookie, silent renewal',
+      'Password reset through email OTP',
+      'Socket.IO events for typing, recording, delivered and seen states',
+      'Replies, reactions, forwarding, edit and delete-for-everyone',
+      'Media and voice uploads via Cloudinary; Redis with in-memory fallback',
+    ],
+    stack: ['Node.js', 'Express', 'Socket.IO', 'MongoDB', 'Redis', 'React', 'JavaScript'],
+    repo: gh('messenger-app'),
+  },
+  {
+    slug: 'texstyle-portal',
+    name: 'TexStyle B2B Portal',
+    kind: 'Trade portal',
+    status: 'shipped',
+    year: '2026',
+    summary:
+      'A wholesale trade portal for a textile company: product catalogue with live stock, retailer accounts and order fulfilment in one server-rendered app.',
+    built: [
+      'ERP / CRM / WMS modules: catalogue + stock, retailer accounts, orders',
+      'Server-side rendering with EJS plus a JSON API',
+      'Session auth with bcrypt-hashed passwords',
+      'Deployed to AWS EC2 (Ubuntu) behind Nginx, kept alive by pm2',
+      'GitHub Actions workflow deploys on push; Docker image for local runs',
+    ],
+    stack: ['Node.js', 'Express', 'EJS', 'Nginx', 'AWS EC2', 'pm2', 'GitHub Actions', 'Docker', 'Linux/SSH'],
+    repo: gh('texstyle-portal'),
+  },
+  {
+    slug: 'ielts-zone',
+    name: 'IELTS ZONE',
+    kind: 'Learning platform',
+    status: 'in progress',
+    year: '2026',
+    summary:
+      'An IELTS preparation platform: structured lessons and assessments, role-based access, and AI-assisted practice on top of an API-first backend.',
+    built: [
+      'API-first FastAPI backend with Pydantic contracts',
+      'Role-based access and structured learning workflows',
+      'Lessons and assessments modelled in PostgreSQL',
+      'AI tutor for practice, built on an LLM API',
+    ],
+    stack: ['Python', 'FastAPI', 'Pydantic', 'PostgreSQL', 'Redis', 'Docker'],
+  },
+  {
+    slug: 'marketplace',
+    name: 'Marketplace',
+    kind: 'Microservices',
+    status: 'in progress',
+    year: '2026',
+    summary:
+      'A marketplace split into independent services behind an API gateway, to practise service boundaries and asynchronous communication.',
+    built: [
+      'API gateway routing to product, user, order and notification services',
+      'Each service owns its data; HTTP between services where a reply is needed',
+      'Kafka events for flows that don’t need an immediate answer',
+      'Whole system runs locally with Docker Compose',
+    ],
+    stack: ['Python', 'FastAPI', 'PostgreSQL', 'Redis', 'Kafka', 'Docker Compose'],
+  },
+];
+
+// Real HEAD commits of my public repositories, newest first.
+export const history = [
+  { sha: 'ba0e935', date: 'Nov 2026', repo: 'Birthday-Reminder-bot', msg: 'family birthday assistant — multi-group schedules, daily greetings', tag: 'HEAD -> main' },
+  { sha: 'dd2d161', date: 'Oct 2026', repo: 'valutrix', msg: 'this site' },
+  { sha: '2bebfa0', date: 'Jun 2026', repo: 'texstyle-portal', msg: 'B2B portal on EC2 — Nginx, pm2, deploy via GitHub Actions' },
+  { sha: 'abf2608', date: 'Jun 2026', repo: 'texstyle-website', msg: 'company website, Dockerised, CI deploy' },
+  { sha: '5f0864d', date: 'Jun 2026', repo: 'messenger-app', msg: 'real-time messenger — Socket.IO, JWT refresh, media' },
+  { sha: '796ff9e', date: 'May 2026', repo: 'chat-app', msg: 'first Node.js chat app' },
+  { sha: 'e34b344', date: 'Nov 2025', repo: 'menborkumusicbot', msg: 'first Telegram bot — music search, Dockerised', tag: 'root' },
 ];

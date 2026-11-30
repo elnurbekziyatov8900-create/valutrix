@@ -1,96 +1,638 @@
-import { useMemo, useState } from 'react';
-import {
-  ArrowDownRight,
-  ArrowRight,
-  ArrowUpRight,
-  Braces,
-  ChevronDown,
-  Code2,
-  Database,
-  GitBranch,
-  Layers3,
-  Menu,
-  Network,
-  Search,
-  X,
-} from 'lucide-react';
-import { profile, projects, skills, timeline } from './content';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { ArrowUpRight, Check, Copy, CornerDownLeft, Search } from 'lucide-react';
+import { about, focus, history, profile, projects, stack, tagline, type Level } from './content';
 
-const categories = ['All', ...Array.from(new Set(skills.map((skill) => skill.category)))];
-const anchors = [['Overview','overview'],['About','about'],['Engineering','engineering'],['Projects','projects'],['Experience','experience'],['Contact','contact']];
+/* ───────────────────────── sections / files ───────────────────────── */
 
-function Header() {
-  const [open, setOpen] = useState(false);
-  return <header className="site-header"><a className="wordmark" href="#overview" aria-label="Elnurbek Ziyotov, home"><span className="mark">EZ<span>.</span></span><span className="wordmark-name">ELNURBEK ZIYOTOV<small>SOFTWARE DEVELOPER</small></span></a>
-    <button className="mobile-toggle" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={21}/> : <Menu size={21}/>}</button>
-    <nav className={open ? 'nav-links nav-open' : 'nav-links'} aria-label="Main navigation">{anchors.map(([label,id])=><a key={id} href={`#${id}`} onClick={()=>setOpen(false)}>{label}</a>)}<a className="nav-contact" href="#contact" onClick={()=>setOpen(false)}>Get in touch <ArrowUpRight size={14}/></a></nav>
-  </header>;
+const FILES = [
+  { id: 'top', file: 'whoami', lang: 'Shell' },
+  { id: 'about', file: 'about.py', lang: 'Python' },
+  { id: 'stack', file: 'stack.toml', lang: 'TOML' },
+  { id: 'projects', file: 'projects/', lang: 'Directory' },
+  { id: 'log', file: 'git.log', lang: 'Git' },
+  { id: 'contact', file: 'contact.sh', lang: 'Shell' },
+] as const;
+type SectionId = (typeof FILES)[number]['id'];
+
+const LINE = 24; // px — one "line" of the editor gutter
+const allTech = stack.flatMap((g) => g.items.map((i) => i.name));
+const usage = (tech: string) => projects.filter((p) => p.stack.includes(tech)).length;
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function scrollToId(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
 }
 
-function ArchitectureArt() {
- return <div className="system-art" aria-label="Conceptual map of backend engineering components" role="img"><div className="art-topline"><span>FIG. 01 / SYSTEM MAP</span><span>CONCEPTUAL · NOT A DEPLOYMENT DIAGRAM</span></div><div className="art-grid"><div className="art-node node-client"><span className="node-icon"><Code2 size={16}/></span><div><small>ENTRY POINT</small><b>Client / Bot</b></div><span className="node-number">01</span></div><div className="connector vertical c1"><i/></div><div className="art-node node-api"><span className="node-icon"><Braces size={16}/></span><div><small>APPLICATION LAYER</small><b>FastAPI · Python</b></div><span className="node-number">02</span></div><div className="connector vertical c2"><i/></div><div className="branch-line"><span/><span/><span/></div><div className="art-lower"><div className="art-node mini-node"><Database size={16}/><div><small>RELATIONAL</small><b>PostgreSQL</b></div></div><div className="art-node mini-node"><Layers3 size={16}/><div><small>FAST ACCESS</small><b>Redis</b></div></div><div className="art-node mini-node"><Network size={16}/><div><small>INTEGRATION</small><b>AI / Events</b></div></div></div></div><div className="art-footer"><span><i className="legend-dot"/> API & DATA BOUNDARIES</span><span>BACKEND ENGINEERING / 001</span></div></div>;
+/* ───────────────────────── syntax tokens ───────────────────────── */
+
+const K = ({ children }: { children: ReactNode }) => <span className="tk-k">{children}</span>;
+const S = ({ children }: { children: ReactNode }) => <span className="tk-s">{children}</span>;
+const F = ({ children }: { children: ReactNode }) => <span className="tk-f">{children}</span>;
+const N = ({ children }: { children: ReactNode }) => <span className="tk-n">{children}</span>;
+const C = ({ children }: { children: ReactNode }) => <span className="tk-c">{children}</span>;
+const P = ({ children }: { children: ReactNode }) => <span className="tk-p">{children}</span>;
+
+/* ───────────────────────── hooks ───────────────────────── */
+
+function useActiveSection(): SectionId {
+  const [active, setActive] = useState<SectionId>('top');
+  useEffect(() => {
+    const els = FILES.map((f) => document.getElementById(f.id)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) setActive(visible[0].target.id as SectionId);
+      },
+      { rootMargin: '-35% 0px -60% 0px' },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return active;
 }
 
-function SectionHeading({index,eyebrow,title,description}:{index:string;eyebrow:string;title:string;description?:string}) { return <div className="section-heading"><div className="section-index">{index}<span> / </span>{eyebrow}</div><div className="heading-content"><h2>{title}</h2>{description && <p>{description}</p>}</div></div>; }
+function useCurrentLine(offsetTop: number) {
+  const [line, setLine] = useState(1);
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const y = window.scrollY + window.innerHeight * 0.42 - offsetTop;
+        setLine(Math.max(1, Math.floor(y / LINE) + 1));
+      });
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [offsetTop]);
+  return line;
+}
 
-function Hero() { return <section className="hero section-wrap" id="overview"><div className="hero-copy"><div className="eyebrow"><span className="eyebrow-line"/> SOFTWARE DEVELOPMENT / BACKEND ENGINEERING</div><h1>Building backend systems with <em>clarity</em> and purpose.</h1><p className="hero-description">I'm <strong>Elnurbek Ziyotov</strong>, a Software Developer focused on Python, API engineering, database systems, distributed applications, and AI-powered software.</p><div className="hero-actions"><a className="button button-dark" href="#engineering">Explore engineering <ArrowDownRight size={17}/></a><a className="text-link" href="#contact">Get in touch <ArrowUpRight size={15}/></a></div><div className="hero-meta"><div><span>01 / PRIMARY LANGUAGE</span><b>Python</b></div><div><span>02 / BACKEND</span><b>FastAPI</b></div><div><span>03 / DATA</span><b>PostgreSQL · Redis</b></div></div></div><ArchitectureArt/></section>; }
+function useCopy() {
+  const [copied, setCopied] = useState(false);
+  const copy = useCallback(async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      window.location.href = `mailto:${text}`;
+    }
+  }, []);
+  return { copied, copy };
+}
 
-function IdentityStrip(){return <div className="identity-strip"><div className="strip-label">ENGINEERING<br/>DOMAINS <ArrowDownRight size={15}/></div>{[['01','Backend engineering'],['02','Data systems'],['03','Distributed architecture'],['04','AI integration'],['05','Deployment & infrastructure']].map(([n,t])=><div className="strip-item" key={n}><span>{n}</span><b>{t}</b></div>)}</div>}
+/* ───────────────────────── chrome: top bar, gutter, status bar ───────────────────────── */
 
-function About(){return <section className="section-wrap about-section" id="about"><SectionHeading index="01" eyebrow="ABOUT" title="A systems mindset, built one layer at a time." description="My focus is the full path from a clear requirement to a maintainable backend application."/><div className="about-grid"><div className="about-lead"><span className="mono-label">HOW I APPROACH SOFTWARE</span><p>Writing an endpoint is only one part of building software. I’m interested in how requests are validated, data stays consistent, modules communicate, failures are handled, and an application can be run again in a predictable environment.</p><p>Through project work, I’m developing practical experience across Python backend development, relational databases, service integration, containerized environments, and AI capabilities.</p><a className="text-link" href="#projects">Explore selected work <ArrowRight size={15}/></a></div><div className="about-facts"><div className="fact-row"><span>EDUCATION</span><div><b>{profile.education}</b><p>{profile.program}</p></div></div><div className="fact-row"><span>STATUS</span><div><b>{profile.status}</b><p>Learning through implementation and project work</p></div></div><div className="fact-row"><span>FOCUS</span><div><b>Backend-first development</b><p>APIs · Data systems · Integration · AI</p></div></div><div className="fact-row"><span>WORKING STYLE</span><div><b>Understand the boundaries</b><p>Readable modules, explicit contracts, practical trade-offs</p></div></div></div></div></section>}
-
-function Engineering(){const [query,setQuery]=useState('');const [category,setCategory]=useState('All');const [selected,setSelected]=useState<string|null>(null);const filtered=useMemo(()=>skills.filter(s=>(category==='All'||s.category===category)&&`${s.name} ${s.category} ${s.description} ${s.related.join(' ')}`.toLowerCase().includes(query.toLowerCase())),[category,query]);const current=skills.find(s=>s.name===selected);return <section className="engineering-section" id="engineering"><div className="section-wrap"><SectionHeading index="02" eyebrow="ENGINEERING CAPABILITIES" title="A map of the tools and concepts behind the work." description="Browse by engineering layer. The labels distinguish hands-on project use from familiarity and active exploration."/><div className="skill-intro"><div className="skill-count"><strong>{String(skills.length).padStart(2,'0')}</strong><span>TECHNOLOGIES & CONCEPTS<br/>IN THIS MAP</span></div><div className="skill-legend"><span><i className="legend-solid"/> Hands-on</span><span><i className="legend-outline"/> Familiar</span><span><i className="legend-dash"/> Exploring</span></div></div><div className="skill-controls"><label className="search-box"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search technologies or concepts…" aria-label="Search skills"/>{query&&<button onClick={()=>setQuery('')} aria-label="Clear search"><X size={15}/></button>}</label><div className="category-filters" aria-label="Filter skill categories">{categories.map(c=><button key={c} className={category===c?'filter-active':''} onClick={()=>setCategory(c)}>{c}</button>)}</div></div><div className="skill-layout"><div className="skill-results" aria-live="polite"><div className="results-caption"><span>CAPABILITY INDEX</span><span>{filtered.length} RESULTS</span></div>{filtered.map((s,i)=><button className={`skill-row ${selected===s.name?'skill-selected':''}`} key={s.name} onClick={()=>setSelected(s.name)}><span className="skill-ordinal">{String(i+1).padStart(2,'0')}</span><span className="skill-name">{s.name}<small>{s.category}</small></span><span className={`level level-${s.level.toLowerCase().replace(' ','-')}`}>{s.level}</span><ArrowUpRight size={15} className="skill-arrow"/></button>)}{filtered.length===0&&<div className="empty-state"><Search size={21}/><b>No matching skills</b><span>Try another term or clear the category filter.</span><button onClick={()=>{setQuery('');setCategory('All')}}>Clear filters</button></div>}</div><aside className="skill-detail"><div className="detail-top"><span>TECHNICAL NOTE</span><span>{current?'SELECTED':'SELECT A SKILL'}</span></div>{current?<><div className="detail-symbol"><Braces size={24}/></div><h3>{current.name}</h3><div className="detail-category">{current.category} <span>·</span> {current.level}</div><p>{current.description}</p><div className="detail-divider"/><span className="mono-label">RELATED CONCEPTS</span><div className="related-list">{current.related.map(r=><span key={r}>{r}</span>)}</div>{current.project&&<><div className="detail-divider"/><span className="mono-label">RELATED PROJECT WORK</span><p className="project-related">{current.project}</p></>}</>:<div className="detail-placeholder"><Database size={24}/><p>Select a technology to inspect its role, related concepts, and relevant project context.</p><span>TIP / Search or filter the index</span></div>}<div className="detail-bottom"><span>ENGINEERING INDEX</span><span>02 / 07</span></div></aside></div><div className="relationship-note"><div className="relationship-label"><GitBranch size={17}/> EXAMPLE DEPENDENCY PATH</div><div className="relationship-flow"><span>FastAPI</span><ArrowRight/><span>Pydantic</span><ArrowRight/><span>SQLAlchemy</span><ArrowRight/><span>Alembic</span><ArrowRight/><span>PostgreSQL</span></div><p>A conceptual relationship, not a claim that every component appears in every project.</p></div></div></section>}
-
-function Projects(){const [filter,setFilter]=useState('All');const shown=projects.filter(p=>filter==='All'||p.kind===filter);const projectFilters=['All',...projects.map(p=>p.kind)];return <section className="section-wrap projects-section" id="projects"><SectionHeading index="03" eyebrow="SELECTED PROJECTS" title="Engineering is best explained in context." description="A selection of application work and system explorations. Implementation status is stated plainly; architecture notes should be checked against each repository before publication."/><div className="project-toolbar"><span className="mono-label">CASE STUDIES / {String(shown.length).padStart(2,'0')}</span><label>FILTER PROJECTS <ChevronDown size={14}/><select value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Filter projects">{projectFilters.map(f=><option key={f}>{f}</option>)}</select></label></div><div className="project-list">{shown.map(p=><article className="project-item" key={p.number}><div className="project-number">{p.number}<span> / 04</span></div><div className="project-main"><div className="project-titleline"><div><span className="project-kind">{p.kind}</span><h3>{p.name}</h3></div><span className="project-status"><i/> {p.status}</span></div><p className="project-summary">{p.summary}</p><div className="project-body"><div><span className="mono-label">PURPOSE</span><p>{p.problem}</p><span className="mono-label">ENGINEERING NOTES</span><ul>{p.details.map(d=><li key={d}>{d}</li>)}</ul></div><div className="project-architecture"><span className="mono-label">SYSTEM FLOW / OVERVIEW</span><div className="flow-stack">{p.architecture.map((a,i)=><div key={a} className="flow-step"><span>{String(i+1).padStart(2,'0')}</span><b>{a}</b>{i<p.architecture.length-1&&<i className="flow-connector"/>}</div>)}</div></div></div><div className="project-bottom"><div className="stack-list">{p.stack.map(s=><span key={s}>{s}</span>)}</div><p className="project-note">NOTE / {p.note}</p></div></div></article>)}</div><div className="project-disclaimer"><span>CONTENT INTEGRITY</span><p>Repository URLs, live demos, usage metrics, and unverified implementation claims are intentionally omitted until confirmed.</p></div></section>}
-
-function Principles(){return <section className="principles-section"><div className="section-wrap"><SectionHeading index="04" eyebrow="ENGINEERING PRINCIPLES" title="Prefer explicit decisions over unnecessary complexity." description="Principles that guide how I approach a problem while continuing to develop my engineering practice."/><div className="principle-grid">{[{n:'01',t:'Clear responsibilities',d:'Give modules understandable boundaries and keep unrelated concerns apart.'},{n:'02',t:'Data integrity',d:'Treat validation, database constraints, and consistent data handling as first-class concerns.'},{n:'03',t:'Explicit interfaces',d:'Design APIs around predictable contracts and meaningful error responses.'},{n:'04',t:'Maintainable architecture',d:'Prefer code that can be understood and tested over abstraction without a clear purpose.'},{n:'05',t:'Appropriate infrastructure',d:'Use caches, queues, containers, and service separation when they solve a real problem.'},{n:'06',t:'Practical AI integration',d:'Consider retrieval quality, validation, external-service failure, and useful application workflows.'}].map(p=><article className="principle" key={p.n}><span>{p.n} / PRINCIPLE</span><h3>{p.t}</h3><p>{p.d}</p><ArrowUpRight size={16}/></article>)}</div></div></section>}
-
-function Experience(){return <section className="section-wrap timeline-section" id="experience"><SectionHeading index="05" eyebrow="LEARNING & EXPERIENCE" title="Growing from application code toward systems thinking." description="A progression of technical focus, not a dated employment history. Each layer builds on practical implementation and continued learning."/><div className="timeline-list">{timeline.map((t,i)=><div className="timeline-row" key={t.step}><div className="timeline-step">{t.step}<span>{i===timeline.length-1?'NOW':'FOCUS'}</span></div><div className="timeline-content"><h3>{t.title}</h3><p>{t.text}</p></div><div className="timeline-mark"><span/></div></div>)}</div></section>}
-
-function Contact() {
-  const email = 'elnurbekziyatov8900@gmail.com';
-  const github = 'https://github.com/elnurbekziyatov8900-create';
-  const linkedin = 'https://www.linkedin.com/in/elnur-ziyatov-394b95419';
-  const telegram = 'https://t.me/Valutrix';
-  const phone = '+998773743212';
-
+function TopBar({ active, onPalette }: { active: SectionId; onPalette: () => void }) {
   return (
-    <section className="contact-section" id="contact">
-      <div className="section-wrap contact-wrap">
-        <div className="section-index">06 <span>/</span> CONTACT</div>
-        <div className="contact-content">
-          <div>
-            <h2>Have a thoughtful<br/><em>technical problem?</em></h2>
-            <p>I'm interested in useful software, strong engineering fundamentals, and opportunities to learn through real problems.</p>
-          </div>
-          <div className="contact-panel">
-            <span className="mono-label">OPEN TO A CONVERSATION</span>
-            <a className="contact-link" href={`mailto:${email}`}>
-              {email}<ArrowUpRight size={17}/>
-            </a>
-            <a className="contact-link" href={telegram} target="_blank" rel="noreferrer">
-              Telegram <ArrowUpRight size={17}/>
-            </a>
-            <a className="contact-link" href={github} target="_blank" rel="noreferrer">
-              GitHub <ArrowUpRight size={17}/>
-            </a>
-            <a className="contact-link" href={linkedin} target="_blank" rel="noreferrer">
-              LinkedIn <ArrowUpRight size={17}/>
-            </a>
-            <a className="contact-link" href={`tel:${phone}`}>
-              {phone}<ArrowUpRight size={17}/>
-            </a>
-            <div className="contact-foot">
-              <span><i/> DIRECT CONTACT</span>
-              <span>EMAIL · TELEGRAM · PHONE</span>
+    <header className="topbar">
+      <a className="brand" href="#top" onClick={(e) => { e.preventDefault(); scrollToId('top'); }} aria-label={`${profile.name} — top`}>
+        <span className="brand-glyph">ez</span>
+        <span className="brand-path">~/{profile.handle}</span>
+      </a>
+      <nav className="tabs" aria-label="Sections">
+        {FILES.map((f, i) => (
+          <a
+            key={f.id}
+            href={`#${f.id}`}
+            className={`tab ${active === f.id ? 'is-active' : ''}`}
+            aria-current={active === f.id ? 'true' : undefined}
+            onClick={(e) => { e.preventDefault(); scrollToId(f.id); }}
+          >
+            <span className="tab-idx">{i}</span>
+            {f.file}
+          </a>
+        ))}
+      </nav>
+      <button className="palette-btn" onClick={onPalette} aria-label="Open command palette">
+        <Search size={14} />
+        <span>Go to…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+    </header>
+  );
+}
+
+function Gutter({ host }: { host: RefObject<HTMLElement> }) {
+  const [count, setCount] = useState(120);
+  const [top, setTop] = useState(0);
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const measure = () => {
+      setCount(Math.ceil(el.scrollHeight / LINE));
+      setTop(el.getBoundingClientRect().top + window.scrollY);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [host]);
+  const line = useCurrentLine(top);
+  const numbers = useMemo(() => Array.from({ length: count }, (_, i) => i + 1).join('\n'), [count]);
+  return (
+    <div className="gutter" aria-hidden="true">
+      <pre>{numbers}</pre>
+      <span className="gutter-cursor" style={{ transform: `translateY(${(Math.min(line, count) - 1) * LINE}px)` }}>
+        {Math.min(line, count)}
+      </span>
+    </div>
+  );
+}
+
+function StatusBar({ active }: { active: SectionId }) {
+  const file = FILES.find((f) => f.id === active)!;
+  const line = useCurrentLine(46);
+  return (
+    <footer className="statusbar" aria-label="Status bar">
+      <span className="sb-branch">⎇ main</span>
+      <span className="sb-live"><i /> open to opportunities</span>
+      <span className="sb-file">{file.file}</span>
+      <span className="sb-spacer" />
+      <span className="sb-pos">Ln {line}, Col 1</span>
+      <span className="sb-meta">UTF-8</span>
+      <span className="sb-meta">{file.lang}</span>
+      <span className="sb-meta sb-tz">{profile.location}</span>
+    </footer>
+  );
+}
+
+/* ───────────────────────── command palette ───────────────────────── */
+
+type Cmd = { label: string; hint: string; run: () => void };
+
+function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const { copy } = useCopy();
+
+  const cmds: Cmd[] = useMemo(
+    () => [
+      ...FILES.map((f) => ({ label: `open ${f.file}`, hint: 'section', run: () => scrollToId(f.id) })),
+      ...projects.map((p) => ({ label: `cd projects/${p.slug}`, hint: p.kind, run: () => scrollToId(`p-${p.slug}`) })),
+      { label: 'copy email', hint: profile.email, run: () => copy(profile.email) },
+      { label: 'open github', hint: 'external', run: () => window.open(profile.github, '_blank', 'noopener') },
+      { label: 'open telegram', hint: profile.telegramHandle, run: () => window.open(profile.telegram, '_blank', 'noopener') },
+      { label: 'open linkedin', hint: 'external', run: () => window.open(profile.linkedin, '_blank', 'noopener') },
+    ],
+    [copy],
+  );
+  const list = cmds.filter((c) => `${c.label} ${c.hint}`.toLowerCase().includes(q.toLowerCase()));
+
+  useEffect(() => {
+    if (open) {
+      setQ('');
+      setSel(0);
+      requestAnimationFrame(() => input.current?.focus());
+    }
+  }, [open]);
+  useEffect(() => setSel(0), [q]);
+
+  if (!open) return null;
+  const run = (c?: Cmd) => {
+    if (!c) return;
+    onClose();
+    c.run();
+  };
+  return (
+    <div className="palette-backdrop" onMouseDown={onClose}>
+      <div className="palette" role="dialog" aria-modal="true" aria-label="Command palette" onMouseDown={(e) => e.stopPropagation()}>
+        <label className="palette-input">
+          <span className="tk-k">&gt;</span>
+          <input
+            ref={input}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="type a command or section…"
+            aria-label="Search commands"
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(s + 1, list.length - 1)); }
+              if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
+              if (e.key === 'Enter') run(list[sel]);
+              if (e.key === 'Escape') onClose();
+            }}
+          />
+          <kbd>esc</kbd>
+        </label>
+        <ul className="palette-list" role="listbox">
+          {list.map((c, i) => (
+            <li key={c.label} role="option" aria-selected={i === sel}>
+              <button className={i === sel ? 'is-sel' : ''} onMouseEnter={() => setSel(i)} onClick={() => run(c)}>
+                <span>{c.label}</span>
+                <small>{c.hint}</small>
+                {i === sel && <CornerDownLeft size={13} />}
+              </button>
+            </li>
+          ))}
+          {list.length === 0 && <li className="palette-empty">command not found: {q}</li>}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── hero ───────────────────────── */
+
+const SCRIPT = [
+  { cmd: 'whoami', out: <><b>{profile.handle}</b> — {profile.role.toLowerCase()}</> },
+  { cmd: 'cat focus.txt', out: <>{focus.join(' · ')}</> },
+  {
+    cmd: 'git log --oneline | wc -l',
+    out: <>{projects.length} projects · {allTech.length} tools · shipping since <N>2025</N></>,
+  },
+];
+
+function useTyping() {
+  const offsets = useMemo(() => {
+    let s = 8;
+    return SCRIPT.map((l) => {
+      const start = s;
+      s += l.cmd.length + 16;
+      return start;
+    });
+  }, []);
+  const end = offsets[offsets.length - 1] + SCRIPT[SCRIPT.length - 1].cmd.length + 8;
+  const [pos, setPos] = useState(() => (prefersReducedMotion() ? end : 0));
+  useEffect(() => {
+    if (pos >= end) return;
+    const t = window.setTimeout(() => setPos((p) => p + 1), 34);
+    return () => window.clearTimeout(t);
+  }, [pos, end]);
+  return { pos, offsets };
+}
+
+function Terminal() {
+  const { pos, offsets } = useTyping();
+  return (
+    <div className="term" aria-label="Terminal introduction">
+      <div className="pane-bar"><span>bash</span><span>~/{profile.handle}</span></div>
+      <div className="term-body">
+        {SCRIPT.map((l, i) => {
+          const typed = Math.max(0, Math.min(l.cmd.length, pos - offsets[i]));
+          const started = pos >= offsets[i];
+          const done = pos >= offsets[i] + l.cmd.length + 6;
+          const typing = started && !done;
+          if (!started) return null;
+          return (
+            <div key={l.cmd} className="term-block">
+              <div className="term-cmd">
+                <span className="prompt">❯</span> {l.cmd.slice(0, typed)}
+                {typing && <span className="caret caret-sm" />}
+              </div>
+              {done && <div className="term-out">{l.out}</div>}
             </div>
-          </div>
+          );
+        })}
+        {pos >= offsets[offsets.length - 1] + SCRIPT[SCRIPT.length - 1].cmd.length + 6 && (
+          <div className="term-cmd"><span className="prompt">❯</span> <span className="caret caret-sm" /></div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Code({ lines, title }: { lines: ReactNode[]; title: string }) {
+  return (
+    <div className="code" aria-label={title}>
+      <div className="pane-bar"><span>{title}</span><span>Python</span></div>
+      <ol className="code-body">
+        {lines.map((l, i) => <li key={i}>{l}</li>)}
+      </ol>
+    </div>
+  );
+}
+
+function Hero() {
+  const lines: ReactNode[] = [
+    <><K>from</K> dataclasses <K>import</K> dataclass</>,
+    <>&nbsp;</>,
+    <><F>@dataclass</F>(frozen=<K>True</K>)</>,
+    <><K>class</K> <F>{profile.first}</F>(<F>Engineer</F>):</>,
+    <>    role     = <S>"{profile.role}"</S></>,
+    <>    stack    = (<S>"Python"</S>, <S>"FastAPI"</S>, <S>"PostgreSQL"</S>)</>,
+    <>    ships_to = (<S>"Docker"</S>, <S>"Nginx"</S>, <S>"AWS EC2"</S>)</>,
+    <>    studies  = <S>"{profile.university}"</S>, <N>{profile.year}</N> <C># year</C></>,
+    <>&nbsp;</>,
+    <>    <K>def</K> <F>reach</F>(self) -&gt; <F>str</F>:</>,
+    <>        <K>return</K> <S>"{profile.telegramHandle}"</S></>,
+  ];
+  return (
+    <section className="hero" id="top">
+      <div className="hero-path">
+        <span className="tk-f">~/{profile.handle}</span> <span className="tk-c">on</span> <span className="tk-k">⎇ main</span>{' '}
+        <span className="tk-c">via</span> <span className="tk-s">🐍 v3.11</span>
+      </div>
+      <h1 className="hero-name">
+        <span className="hn-first">{profile.first}</span>
+        <span className="hn-last">{profile.last}<span className="caret" aria-hidden="true" /></span>
+      </h1>
+      <p className="hero-role"><span className="tk-c">//</span> {profile.role}</p>
+      <p className="hero-tagline">{tagline}</p>
+      <div className="hero-actions">
+        <a className="btn btn-solid" href="#projects" onClick={(e) => { e.preventDefault(); scrollToId('projects'); }}>
+          ls ./projects
+        </a>
+        <a className="btn" href="#contact" onClick={(e) => { e.preventDefault(); scrollToId('contact'); }}>
+          ./contact.sh
+        </a>
+        <a className="btn btn-ghost" href={profile.github} target="_blank" rel="noreferrer">
+          github <ArrowUpRight size={14} />
+        </a>
+      </div>
+      <div className="hero-panes">
+        <Terminal />
+        <Code lines={lines} title={`${profile.handle}.py`} />
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── section heading ───────────────────────── */
+
+function Head({ n, file, children }: { n: string; file: string; children: ReactNode }) {
+  return (
+    <header className="sec-head">
+      <div className="sec-meta"><span className="sec-n">{n}</span><span className="sec-file">{file}</span><span className="sec-rule" /></div>
+      <h2>{children}</h2>
+    </header>
+  );
+}
+
+/* ───────────────────────── about ───────────────────────── */
+
+function About() {
+  return (
+    <section className="sec" id="about">
+      <Head n="01" file="about.py"><K>def</K> <F>about</F><P>()</P>:</Head>
+      <div className="about">
+        <div className="docstring">
+          <span className="tk-s q">"""</span>
+          {about.map((p) => <p key={p.slice(0, 16)}>{p}</p>)}
+          <span className="tk-s q">"""</span>
+        </div>
+        <div className="facts code-plain">
+          <div><C># education</C></div>
+          <div>university = <S>"{profile.university}"</S></div>
+          <div>program    = <S>"{profile.program}"</S></div>
+          <div>year       = <N>{profile.year}</N></div>
+          <div>&nbsp;</div>
+          <div><C># what I do day to day</C></div>
+          <div>focus = [</div>
+          {focus.map((f, i) => <div key={f}>    <S>"{f}"</S>{i < focus.length - 1 ? ',' : ''}</div>)}
+          <div>]</div>
+          <div>&nbsp;</div>
+          <div>based_in = <S>"{profile.location}"</S></div>
         </div>
       </div>
     </section>
   );
 }
 
-function Footer(){return <footer className="site-footer"><a className="footer-brand" href="#overview">EZ<span>.</span></a><span>© {new Date().getFullYear()} Elnurbek Ziyotov</span><span>BUILT WITH INTENTION <span className="footer-dot">●</span></span><a href="#overview">Back to top ↑</a></footer>}
+/* ───────────────────────── stack ───────────────────────── */
 
-export default function App(){return <><Header/><main><Hero/><IdentityStrip/><About/><Engineering/><Projects/><Principles/><Experience/><Contact/></main><Footer/></>}
+const LEVEL: Record<Level, { bars: string; label: string }> = {
+  core: { bars: '■■■', label: 'core' },
+  used: { bars: '■■□', label: 'used' },
+  learning: { bars: '■□□', label: 'learning' },
+};
+
+function Stack({ active, onPick }: { active: string | null; onPick: (t: string | null) => void }) {
+  return (
+    <section className="sec" id="stack">
+      <Head n="02" file="stack.toml"><K>class</K> <F>Stack</F>:</Head>
+      <div className="stack-legend">
+        {(Object.keys(LEVEL) as Level[]).map((l) => (
+          <span key={l}><b className={`lv lv-${l}`}>{LEVEL[l].bars}</b> {LEVEL[l].label}</span>
+        ))}
+        <span className="stack-hint">click a package → <span className="tk-f">grep</span> the projects that use it</span>
+      </div>
+      <div className="stack-grid">
+        {stack.map((g) => (
+          <div className="toml" key={g.group}>
+            <div className="toml-head"><span className="tk-p">[</span><span className="tk-k">{g.group}</span><span className="tk-p">]</span></div>
+            {g.items.map((it) => {
+              const n = usage(it.name);
+              const on = active === it.name;
+              return (
+                <button
+                  key={it.name}
+                  className={`pkg ${on ? 'is-on' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => {
+                    onPick(on ? null : it.name);
+                    if (!on && n > 0) window.setTimeout(() => scrollToId('projects'), 120);
+                  }}
+                >
+                  <span className="pkg-name">{it.name}</span>
+                  <span className="pkg-eq">=</span>
+                  <span className={`lv lv-${it.level}`}>{LEVEL[it.level].bars}</span>
+                  <span className="pkg-uses">{n > 0 ? `${n}×` : ''}</span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── projects ───────────────────────── */
+
+function Projects({ active, onPick }: { active: string | null; onPick: (t: string | null) => void }) {
+  const matches = active ? projects.filter((p) => p.stack.includes(active)).length : projects.length;
+  return (
+    <section className="sec" id="projects">
+      <Head n="03" file="projects/"><span className="tk-f">ls</span> -la <span className="tk-s">projects/</span></Head>
+      <div className={`grep ${active ? 'is-on' : ''}`} aria-live="polite">
+        {active ? (
+          <>
+            <span><span className="prompt">❯</span> grep -rl <S>"{active}"</S> projects/</span>
+            <span className="grep-count">{matches} match{matches === 1 ? '' : 'es'}</span>
+            <button onClick={() => onPick(null)}>clear ×</button>
+          </>
+        ) : (
+          <>
+            <span><span className="prompt">❯</span> tree -L 1 projects/</span>
+            <span className="grep-count">{projects.length} directories</span>
+          </>
+        )}
+      </div>
+      <div className="projects">
+        {projects.map((p, i) => {
+          const dim = active !== null && !p.stack.includes(active);
+          return (
+            <article key={p.slug} id={`p-${p.slug}`} className={`proj ${dim ? 'is-dim' : ''}`}>
+              <div className="pane-bar">
+                <span>projects/{p.slug}/README.md</span>
+                <span className={`status st-${p.status.replace(' ', '-')}`}><i /> {p.status}</span>
+              </div>
+              <div className="proj-body">
+                <div className="proj-top">
+                  <span className="proj-n">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3>{p.name}</h3>
+                    <div className="proj-kind">{p.kind} · {p.year}</div>
+                  </div>
+                </div>
+                <p className="proj-sum">{p.summary}</p>
+                <ul className="diff">
+                  {p.built.map((b) => <li key={b}><span className="diff-sign">+</span>{b}</li>)}
+                </ul>
+                <div className="imports">
+                  <span className="tk-k">import</span>{' '}
+                  {p.stack.map((s, j) => (
+                    <span key={s}>
+                      <button
+                        className={`imp ${active === s ? 'is-on' : ''}`}
+                        onClick={() => onPick(active === s ? null : s)}
+                        aria-pressed={active === s}
+                      >
+                        {s}
+                      </button>
+                      {j < p.stack.length - 1 && <span className="tk-p">, </span>}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="proj-foot">
+                {p.repo ? (
+                  <a href={p.repo} target="_blank" rel="noreferrer">
+                    <span className="tk-c">$</span> git clone …/{p.repo.split('/').pop()} <ArrowUpRight size={14} />
+                  </a>
+                ) : (
+                  <span className="tk-c"># source available on request</span>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── git log ───────────────────────── */
+
+function Log() {
+  return (
+    <section className="sec" id="log">
+      <Head n="04" file="git.log"><span className="tk-f">git</span> log --graph <span className="tk-k">--author</span>=<S>"{profile.first}"</S></Head>
+      <ol className="log">
+        {history.map((h) => (
+          <li key={h.sha}>
+            <span className="log-node" aria-hidden="true" />
+            <a className="log-sha" href={`${profile.github}/${h.repo}/commit/${h.sha}`} target="_blank" rel="noreferrer">{h.sha}</a>
+            <span className="log-msg">
+              {h.tag && <span className="log-tag">({h.tag})</span>} {h.msg}
+            </span>
+            <a className="log-repo" href={`${profile.github}/${h.repo}`} target="_blank" rel="noreferrer">{h.repo}</a>
+            <span className="log-date">{h.date}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/* ───────────────────────── contact ───────────────────────── */
+
+function Contact() {
+  const { copied, copy } = useCopy();
+  const rows = [
+    { k: 'mail', v: profile.email, href: `mailto:${profile.email}` },
+    { k: 'telegram', v: profile.telegramHandle, href: profile.telegram, ext: true },
+    { k: 'github', v: profile.githubHandle, href: profile.github, ext: true },
+    { k: 'linkedin', v: 'in/elnur-ziyatov', href: profile.linkedin, ext: true },
+    { k: 'phone', v: profile.phoneDisplay, href: `tel:${profile.phone}` },
+  ];
+  return (
+    <section className="sec contact" id="contact">
+      <Head n="05" file="contact.sh"><span className="tk-f">ping</span> {profile.handle}</Head>
+      <div className="contact-grid">
+        <div>
+          <p className="contact-lead">Have a backend, a bot or an AI integration to build? Write — I’ll get back to you.</p>
+          <div className="contact-mail">
+            <a href={`mailto:${profile.email}`}>{profile.email}</a>
+            <button className="copy" onClick={() => copy(profile.email)} aria-label="Copy email address">
+              {copied ? <><Check size={14} /> copied</> : <><Copy size={14} /> copy</>}
+            </button>
+          </div>
+        </div>
+        <div className="contact-term">
+          <div className="pane-bar"><span>contact.sh</span><span>exit 0</span></div>
+          <ul>
+            {rows.map((r) => (
+              <li key={r.k}>
+                <a href={r.href} {...(r.ext ? { target: '_blank', rel: 'noreferrer' } : {})}>
+                  <span className="prompt">❯</span>
+                  <span className="ct-k">{r.k}</span>
+                  <span className="ct-v">{r.v}</span>
+                  <ArrowUpRight size={14} className="ct-arrow" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="eof">
+        <span className="tk-c">-- EOF --</span>
+        <span>© {new Date().getFullYear()} {profile.name}</span>
+        <a href="#top" onClick={(e) => { e.preventDefault(); scrollToId('top'); }}>gg ↑ back to top</a>
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── app ───────────────────────── */
+
+export default function App() {
+  const active = useActiveSection();
+  const [palette, setPalette] = useState(false);
+  const [tech, setTech] = useState<string | null>(null);
+  const main = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement)?.closest('input, textarea');
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPalette((o) => !o);
+      } else if (e.key === '/' && !typing) {
+        e.preventDefault();
+        setPalette(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return (
+    <>
+      <a className="skip" href="#about">Skip to content</a>
+      <TopBar active={active} onPalette={() => setPalette(true)} />
+      <div className="editor">
+        <Gutter host={main} />
+        <main ref={main}>
+          <Hero />
+          <About />
+          <Stack active={tech} onPick={setTech} />
+          <Projects active={tech} onPick={setTech} />
+          <Log />
+          <Contact />
+        </main>
+      </div>
+      <StatusBar active={active} />
+      <Palette open={palette} onClose={() => setPalette(false)} />
+    </>
+  );
+}
