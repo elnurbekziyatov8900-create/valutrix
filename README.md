@@ -1,4 +1,4 @@
-# elnurbek.py — Elnurbek Ziyotov
+# elnur.py — Elnur Ziyatov
 
 Personal CV site of a Python backend developer, styled as a live editor session:
 file tabs, a line-number gutter, a status bar, `Ctrl K` command palette,

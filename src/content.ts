@@ -2,10 +2,10 @@
 // Components only render this data — edit here, not in JSX.
 
 export const profile = {
-  name: 'Elnurbek Ziyotov',
-  first: 'Elnurbek',
-  last: 'Ziyotov',
-  handle: 'elnurbek',
+  name: 'Elnur Ziyatov',
+  first: 'Elnur',
+  last: 'Ziyatov',
+  handle: 'elnur',
   role: 'Python Backend Developer',
   location: 'Uzbekistan · UTC+5',
   email: 'elnurbekziyatov8900@gmail.com',
