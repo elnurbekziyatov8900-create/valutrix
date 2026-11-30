@@ -20,7 +20,7 @@ export const profile = {
   program: 'Software Development & Programming',
   year: 3,
   // Put a portrait into public/ (e.g. public/photo.jpg) and set '/photo.jpg' to show it on the CV.
-  photo: '',
+  photo: '/photo.jpg',
 };
 
 export const tagline =
