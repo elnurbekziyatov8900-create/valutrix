@@ -3,6 +3,8 @@ import { ArrowLeft, Download, Github, GraduationCap, Linkedin, Mail, MapPin, Pho
 import { cv, profile, projects } from './content';
 import './cv.css';
 
+const CV_PDF = '/Elnur-Ziyatov-CV.pdf';
+
 const cvProjects = cv.projects.map((slug) => projects.find((p) => p.slug === slug)!).filter(Boolean);
 
 function Heading({ children }: { children: string }) {
@@ -22,9 +24,9 @@ export default function CvPage() {
     <div className="cvp">
       <div className="cv-toolbar">
         <a href="/" className="cv-tool"><ArrowLeft size={16} /> Developer version</a>
-        <button className="cv-tool cv-tool-main" onClick={() => window.print()}>
+        <a className="cv-tool cv-tool-main" href={CV_PDF} download="Elnur-Ziyatov-CV.pdf">
           <Download size={16} /> Download PDF
-        </button>
+        </a>
       </div>
 
       <article className="cv-paper" aria-label={`${profile.name} — résumé`}>
@@ -122,7 +124,7 @@ export default function CvPage() {
         </main>
       </article>
 
-      <p className="cv-hint">Tip: “Download PDF” opens the print dialog — choose <b>Save as PDF</b>.</p>
+      <p className="cv-hint">Download PDF — one A4 page, ready to send or print.</p>
     </div>
   );
 }

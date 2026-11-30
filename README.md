@@ -20,3 +20,12 @@ npm run dev
 ## Edit content
 Everything the site says lives in `src/content.ts` — profile, about, stack,
 projects and history. Components only render that data.
+
+## Document CV (`/cv`)
+A printable, non-technical résumé lives at `/cv`. Its "Download PDF" button
+serves `public/Elnur-Ziyatov-CV.pdf`. After changing CV content, regenerate it
+with the dev server running:
+
+```powershell
+npm run cv:pdf
+```
