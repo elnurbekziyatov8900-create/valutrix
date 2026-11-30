@@ -75,7 +75,7 @@ body.cv-mode {
   place-items: stretch;
   overflow: hidden;
 }
-.cv-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 28%; display: block; }
+.cv-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; display: block; }
 .cv-monogram {
   display: flex; align-items: center; justify-content: center; gap: 6px;
   font: 800 64px/1 'JetBrains Mono', ui-monospace, monospace;

@@ -31,7 +31,7 @@ export default function CvPage() {
         {/* row 1 — photo + profile */}
         <div className="cv-photo">
           {profile.photo ? (
-            <img src={profile.photo} alt={profile.name} />
+            <img src={profile.photo} alt="Illustration: a developer at work in front of glowing monitors" />
           ) : (
             <div className="cv-monogram" aria-hidden="true">
               <span className="cv-brace">{'{'}</span>
@@ -106,9 +106,9 @@ export default function CvPage() {
                 <span>{p.kind}</span>
                 <span className="cv-year">{p.year}</span>
               </div>
-              <p>{p.summary}</p>
+              <p>{cv.entries[p.slug]?.summary ?? p.summary}</p>
               <ul>
-                {(cv.highlights[p.slug] ?? p.built.slice(0, 2)).map((b) => <li key={b}>{b}</li>)}
+                {(cv.entries[p.slug]?.points ?? p.built.slice(0, 2)).map((b) => <li key={b}>{b}</li>)}
               </ul>
               <div className="cv-stack">{p.stack.slice(0, 6).join(' · ')}</div>
             </div>

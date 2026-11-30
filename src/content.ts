@@ -20,7 +20,7 @@ export const profile = {
   program: 'Software Development & Programming',
   year: 3,
   // Put a portrait into public/ (e.g. public/photo.jpg) and set '/photo.jpg' to show it on the CV.
-  photo: '/photo.jpg',
+  photo: '/hacker.jpg',
 };
 
 export const tagline =
@@ -236,43 +236,58 @@ export const history = [
   { sha: 'e34b344', date: 'Nov 2025', repo: 'menborkumusicbot', msg: 'first Telegram bot — music search, Dockerised', tag: 'root' },
 ];
 
-// Plain-language résumé shown at /cv — written for readers who don't code.
+// Plain-language résumé shown at /cv — first person, written for readers who don't code.
 export const cv = {
   profile:
-    'Elnur is a Python backend developer and a third-year Software Development student at PDP University. He builds the part of an application that users don’t see — servers, databases, Telegram bots and AI assistants — and puts them online on real servers. His projects run on FastAPI, PostgreSQL and Docker, and are deployed to AWS.',
-  seeking: 'Looking for a backend developer role in a team where he can take real responsibility and keep growing.',
+    'I’m Elnur, a Python backend developer and a third-year Software Development student at PDP University. I build the part of an application that users don’t see — servers, databases, APIs and AI assistants — and I put my projects online on real servers. I work mostly with FastAPI, PostgreSQL and Docker, and I deploy to AWS.',
+  seeking: 'I’m looking for a backend developer role in a team where I can take real responsibility and keep growing.',
   expertise: [
     { name: 'Python', value: 92 },
-    { name: 'Telegram bots', value: 90 },
     { name: 'FastAPI / REST APIs', value: 86 },
     { name: 'PostgreSQL / SQL', value: 82 },
+    { name: 'Telegram bots', value: 88 },
     { name: 'Docker', value: 78 },
     { name: 'AI integration (LLM, RAG)', value: 72 },
     { name: 'Node.js / Express', value: 64 },
     { name: 'AWS · Nginx · Linux', value: 62 },
   ],
-  tools: ['FastAPI', 'aiogram', 'SQLAlchemy', 'PostgreSQL', 'Redis', 'Docker', 'Git', 'GitHub Actions', 'Qdrant', 'Gemini API', 'React'],
-  projects: ['family-birthday-assistant', 'ziyo-ai-bot', 'messenger', 'texstyle-portal'],
-  // Plain-language highlights per project (no jargon) for the document CV.
-  highlights: {
-    'family-birthday-assistant': [
-      'Runs every day on its own: finds today’s birthdays and posts a greeting with photo and music',
-      'Serves several family groups at once, each with its own birthday list',
-    ],
-    'ziyo-ai-bot': [
-      'Understands both text and voice messages',
-      'Looks up its own knowledge base first, so answers are grounded instead of made up',
-    ],
-    messenger: [
-      'Private and group chats with photos, videos, files and voice notes',
-      'Secure sign-in, password recovery by email, “typing…” and “seen” indicators',
-    ],
-    'texstyle-portal': [
-      'Shops log in, browse the catalogue with live stock and place wholesale orders',
-      'Published on an Amazon Web Services server; updates go live automatically',
-    ],
-  } as Record<string, string[]>,
-  alsoBuilding: 'IELTS ZONE — an IELTS learning platform · Marketplace — a microservices-based online store',
+  tools: ['FastAPI', 'Pydantic', 'SQLAlchemy', 'PostgreSQL', 'Redis', 'Docker', 'Git', 'GitHub Actions', 'Qdrant', 'Gemini API', 'React'],
+  projects: ['ielts-zone', 'ziyo-ai-bot', 'messenger', 'texstyle-portal'],
+  // First-person summary + plain-language highlights per project for the document CV.
+  entries: {
+    'ielts-zone': {
+      summary:
+        'I’m building an online platform where students prepare for the IELTS exam: structured lessons, practice tests and an AI tutor, all running on a backend I designed.',
+      points: [
+        'I designed the API and the database for lessons, tests and student progress',
+        'I set up different access levels for each user role',
+        'I’m adding an AI tutor students can practise with',
+      ],
+    },
+    'ziyo-ai-bot': {
+      summary:
+        'I’m building a Telegram AI assistant that answers questions from its own knowledge base instead of guessing.',
+      points: [
+        'I made it understand both text and voice messages',
+        'I connected it to a search over its own documents, so answers stay grounded',
+      ],
+    },
+    messenger: {
+      summary: 'I built a full real-time messaging app with private and group chats, similar to Telegram.',
+      points: [
+        'I implemented chats with photos, videos, files and voice notes',
+        'I added secure sign-in, password recovery by email, “typing…” and “seen” indicators',
+      ],
+    },
+    'texstyle-portal': {
+      summary: 'I built a wholesale trade portal for a textile company and published it on a real server.',
+      points: [
+        'Shops log in, browse the catalogue with live stock and place orders',
+        'I deployed it to Amazon Web Services and set up automatic updates on every change',
+      ],
+    },
+  } as Record<string, { summary: string; points: string[] }>,
+  alsoBuilding: 'Marketplace — an online store split into independent services that I’m building to learn scalable architecture',
   education: [
     { place: 'PDP University', detail: 'Software Development & Programming', when: '3rd year · present' },
   ],
