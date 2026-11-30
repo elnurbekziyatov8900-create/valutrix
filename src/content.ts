@@ -19,6 +19,8 @@ export const profile = {
   university: 'PDP University',
   program: 'Software Development & Programming',
   year: 3,
+  // Put a portrait into public/ (e.g. public/photo.jpg) and set '/photo.jpg' to show it on the CV.
+  photo: '',
 };
 
 export const tagline =
@@ -233,3 +235,45 @@ export const history = [
   { sha: '796ff9e', date: 'May 2026', repo: 'chat-app', msg: 'first Node.js chat app' },
   { sha: 'e34b344', date: 'Nov 2025', repo: 'menborkumusicbot', msg: 'first Telegram bot — music search, Dockerised', tag: 'root' },
 ];
+
+// Plain-language résumé shown at /cv — written for readers who don't code.
+export const cv = {
+  profile:
+    'Elnur is a Python backend developer and a third-year Software Development student at PDP University. He builds the part of an application that users don’t see — servers, databases, Telegram bots and AI assistants — and puts them online on real servers. His projects run on FastAPI, PostgreSQL and Docker, and are deployed to AWS.',
+  seeking: 'Looking for a backend developer role in a team where he can take real responsibility and keep growing.',
+  expertise: [
+    { name: 'Python', value: 92 },
+    { name: 'Telegram bots', value: 90 },
+    { name: 'FastAPI / REST APIs', value: 86 },
+    { name: 'PostgreSQL / SQL', value: 82 },
+    { name: 'Docker', value: 78 },
+    { name: 'AI integration (LLM, RAG)', value: 72 },
+    { name: 'Node.js / Express', value: 64 },
+    { name: 'AWS · Nginx · Linux', value: 62 },
+  ],
+  tools: ['FastAPI', 'aiogram', 'SQLAlchemy', 'PostgreSQL', 'Redis', 'Docker', 'Git', 'GitHub Actions', 'Qdrant', 'Gemini API', 'React'],
+  projects: ['family-birthday-assistant', 'ziyo-ai-bot', 'messenger', 'texstyle-portal'],
+  // Plain-language highlights per project (no jargon) for the document CV.
+  highlights: {
+    'family-birthday-assistant': [
+      'Runs every day on its own: finds today’s birthdays and posts a greeting with photo and music',
+      'Serves several family groups at once, each with its own birthday list',
+    ],
+    'ziyo-ai-bot': [
+      'Understands both text and voice messages',
+      'Looks up its own knowledge base first, so answers are grounded instead of made up',
+    ],
+    messenger: [
+      'Private and group chats with photos, videos, files and voice notes',
+      'Secure sign-in, password recovery by email, “typing…” and “seen” indicators',
+    ],
+    'texstyle-portal': [
+      'Shops log in, browse the catalogue with live stock and place wholesale orders',
+      'Published on an Amazon Web Services server; updates go live automatically',
+    ],
+  } as Record<string, string[]>,
+  alsoBuilding: 'IELTS ZONE — an IELTS learning platform · Marketplace — a microservices-based online store',
+  education: [
+    { place: 'PDP University', detail: 'Software Development & Programming', when: '3rd year · present' },
+  ],
+};

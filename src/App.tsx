@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { ArrowUpRight, Check, Copy, CornerDownLeft, Search } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, CornerDownLeft, FileText, Search } from 'lucide-react';
 import { about, focus, history, profile, projects, stack, tagline, type Level } from './content';
 
 /* ───────────────────────── sections / files ───────────────────────── */
@@ -112,6 +112,11 @@ function TopBar({ active, onPalette }: { active: SectionId; onPalette: () => voi
           </a>
         ))}
       </nav>
+      <a className="cv-link" href="/cv" title="Simple document résumé — no code">
+        <FileText size={15} />
+        <span className="cv-link-long">Simple CV</span>
+        <span className="cv-link-short">CV</span>
+      </a>
       <button className="palette-btn" onClick={onPalette} aria-label="Open command palette">
         <Search size={14} />
         <span>Go to…</span>
@@ -179,6 +184,7 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
     () => [
       ...FILES.map((f) => ({ label: `open ${f.file}`, hint: 'section', run: () => scrollToId(f.id) })),
       ...projects.map((p) => ({ label: `cd projects/${p.slug}`, hint: p.kind, run: () => scrollToId(`p-${p.slug}`) })),
+      { label: 'open simple CV', hint: '/cv', run: () => { window.location.href = '/cv'; } },
       { label: 'copy email', hint: profile.email, run: () => copy(profile.email) },
       { label: 'open github', hint: 'external', run: () => window.open(profile.github, '_blank', 'noopener') },
       { label: 'open telegram', hint: profile.telegramHandle, run: () => window.open(profile.telegram, '_blank', 'noopener') },
@@ -343,6 +349,9 @@ function Hero() {
         </a>
         <a className="btn" href="#contact" onClick={(e) => { e.preventDefault(); scrollToId('contact'); }}>
           ./contact.sh
+        </a>
+        <a className="btn btn-cv" href="/cv">
+          <FileText size={14} /> Simple CV
         </a>
         <a className="btn btn-ghost" href={profile.github} target="_blank" rel="noreferrer">
           github <ArrowUpRight size={14} />
@@ -554,6 +563,7 @@ function Contact() {
     { k: 'github', v: profile.githubHandle, href: profile.github, ext: true },
     { k: 'linkedin', v: 'in/elnur-ziyatov', href: profile.linkedin, ext: true },
     { k: 'phone', v: profile.phoneDisplay, href: `tel:${profile.phone}` },
+    { k: 'resume', v: 'simple CV · PDF', href: '/cv', cv: true },
   ];
   return (
     <section className="sec contact" id="contact">
@@ -567,12 +577,15 @@ function Contact() {
               {copied ? <><Check size={14} /> copied</> : <><Copy size={14} /> copy</>}
             </button>
           </div>
+          <a className="btn btn-cv contact-cv" href="/cv">
+            <FileText size={15} /> Open simple CV — no code, PDF-ready
+          </a>
         </div>
         <div className="contact-term">
           <div className="pane-bar"><span>contact.sh</span><span>exit 0</span></div>
           <ul>
             {rows.map((r) => (
-              <li key={r.k}>
+              <li key={r.k} className={'cv' in r ? 'ct-cv' : undefined}>
                 <a href={r.href} {...(r.ext ? { target: '_blank', rel: 'noreferrer' } : {})}>
                   <span className="prompt">❯</span>
                   <span className="ct-k">{r.k}</span>

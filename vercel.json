@@ -22,5 +22,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/cv",
+      "destination": "/index.html"
+    }
   ]
 }
