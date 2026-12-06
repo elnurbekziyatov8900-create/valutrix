@@ -1,0 +1,220 @@
+"""Test fixtures. Tests run against a real PostgreSQL database (row locks, ON CONFLICT, JSONB).
+
+Set TEST_DATABASE_URL, e.g. postgresql+asyncpg://premora:premora@localhost:5432/premora_test
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import AsyncIterator, Iterator
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+from aiogram import Bot, Dispatcher, Router
+from aiogram.client.session.base import BaseSession
+from aiogram.methods import SendMessage, SendPhoto, TelegramMethod
+from aiogram.types import Chat, Message
+from aiogram.types import User as TgUser
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+
+from app.bootstrap import ensure_reference_data
+from app.config import Settings, normalize_database_url
+from app.database.models import Base, DeliveryMethod, Product, ProductVariant
+from app.database.session import create_session_factory
+from app.fulfillment import FulfillmentRegistry
+from app.services.container import AppContext, Services
+from app.services.notification_service import NotificationService
+from app.services.product_service import ProductService
+from app.services.settings_service import SettingsCache
+
+TEST_DATABASE_URL = normalize_database_url(
+    os.environ.get("TEST_DATABASE_URL", "postgresql+asyncpg://premora:premora@localhost:5432/premora_test")
+)
+ADMIN_ID = 900_000_001
+
+
+# --- fakes ------------------------------------------------------------------------------
+@dataclass
+class FakeGateway:
+    """Stands in for Telegram's payments API."""
+
+    invoices: list[dict[str, Any]] = field(default_factory=list)
+    refunds: list[dict[str, Any]] = field(default_factory=list)
+    fail_refund: bool = False
+
+    async def send_invoice(self, **kwargs: Any) -> None:
+        self.invoices.append(kwargs)
+
+    async def refund(self, *, user_id: int, telegram_payment_charge_id: str) -> None:
+        if self.fail_refund:
+            raise RuntimeError("telegram refund failed")
+        self.refunds.append({"user_id": user_id, "charge_id": telegram_payment_charge_id})
+
+
+class RecordingSession(BaseSession):
+    """aiogram HTTP session that never touches the network and records every Bot API call."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.requests: list[TelegramMethod[Any]] = []
+
+    async def make_request(self, bot: Bot, method: TelegramMethod[Any], timeout: int | None = None) -> Any:
+        self.requests.append(method)
+        if isinstance(method, (SendMessage, SendPhoto)):
+            return Message(
+                message_id=len(self.requests),
+                date=datetime.now(UTC),
+                chat=Chat(id=int(method.chat_id), type="private"),
+                text=getattr(method, "text", None),
+            )
+        return True
+
+    async def stream_content(self, *args: Any, **kwargs: Any):  # type: ignore[no-untyped-def,override]
+        raise NotImplementedError
+        yield b""  # pragma: no cover
+
+    async def close(self) -> None:
+        return None
+
+    def sent_texts(self) -> list[str]:
+        return [m.text for m in self.requests if isinstance(m, SendMessage)]
+
+
+# --- infrastructure -------------------------------------------------------------------------
+@pytest.fixture(scope="session")
+def settings() -> Settings:
+    return Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        bot_token="123456:TEST-TOKEN",
+        bot_username="premora_test_bot",
+        admin_user_ids=[ADMIN_ID],
+        database_url=TEST_DATABASE_URL,
+        environment="test",
+        log_json=False,
+        wallet_topup_options=[50, 100, 250],
+    )
+
+
+@pytest.fixture(scope="session")
+async def engine() -> AsyncIterator[AsyncEngine]:
+    eng = create_async_engine(TEST_DATABASE_URL)
+    try:
+        async with eng.begin() as conn:
+            await conn.run_sync(Base.metadata.drop_all)
+            await conn.run_sync(Base.metadata.create_all)
+    except OSError as exc:  # pragma: no cover - environment problem
+        pytest.exit(f"PostgreSQL is not reachable at TEST_DATABASE_URL: {exc}", returncode=2)
+    yield eng
+    await eng.dispose()
+
+
+@pytest.fixture
+async def session_factory(engine: AsyncEngine) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    tables = ", ".join(f'"{t.name}"' for t in reversed(Base.metadata.sorted_tables))
+    async with engine.begin() as conn:
+        await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+    factory = create_session_factory(engine)
+    async with factory() as s:
+        await ensure_reference_data(s)
+    yield factory
+
+
+@pytest.fixture
+def gateway() -> FakeGateway:
+    return FakeGateway()
+
+
+@pytest.fixture
+def bot_session() -> RecordingSession:
+    return RecordingSession()
+
+
+@pytest.fixture
+def bot(bot_session: RecordingSession) -> Bot:
+    from aiogram.client.default import DefaultBotProperties
+
+    return Bot("123456:TEST-TOKEN", session=bot_session, default=DefaultBotProperties(parse_mode="HTML"))
+
+
+@pytest.fixture
+def ctx(
+    settings: Settings, bot: Bot, session_factory: async_sessionmaker[AsyncSession], gateway: FakeGateway
+) -> AppContext:
+    return AppContext(
+        settings=settings,
+        bot=bot,
+        session_factory=session_factory,
+        gateway=gateway,
+        registry=FulfillmentRegistry(),
+        notifier=NotificationService(bot, settings.admin_user_ids),
+        settings_cache=SettingsCache(),
+    )
+
+
+@pytest.fixture
+async def services(ctx: AppContext) -> AsyncIterator[Services]:
+    async with ctx.session_factory() as session:
+        yield Services(session, ctx)
+
+
+# --- data helpers -----------------------------------------------------------------------------
+def tg_user(user_id: int = 1001, *, lang: str | None = "en", username: str | None = "alice") -> TgUser:
+    return TgUser(id=user_id, is_bot=False, first_name="Alice", username=username, language_code=lang)
+
+
+async def register(services: Services, user_id: int = 1001, **kwargs: Any):  # type: ignore[no-untyped-def]
+    result = await services.users.get_or_create(tg_user(user_id, **kwargs))
+    await services.session.commit()
+    return result.user
+
+
+async def make_product(
+    services: Services,
+    *,
+    category: str = "stars",
+    price: int = 120,
+    stock: int | None = None,
+    delivery: DeliveryMethod = DeliveryMethod.MANUAL,
+) -> tuple[Product, ProductVariant]:
+    products = ProductService(services.session)
+    category_obj = await products.get_category_by_slug(category)
+    product = await products.create_product(
+        category_id=category_obj.id,
+        name="Telegram Stars",
+        description="Stars pack",
+        delivery_method=delivery,
+        actor_id=ADMIN_ID,
+    )
+    variant = await products.add_variant(
+        product.id,
+        name="100 Stars",
+        quantity=100,
+        price=price,
+        fulfillment_data=None,
+        actor_id=ADMIN_ID,
+    )
+    if stock is not None:
+        await products.set_variant_stock(variant.id, stock, actor_id=ADMIN_ID)
+    return product, variant
+
+
+@pytest.fixture
+def dispatcher(ctx: AppContext) -> Iterator[Dispatcher]:
+    """The production dispatcher; module-level routers are detached again after each test."""
+    from aiogram.fsm.storage.memory import MemoryStorage
+
+    from app.main import build_dispatcher
+
+    dp = build_dispatcher(ctx, MemoryStorage())
+    yield dp
+
+    def detach(router: Router) -> None:
+        for child in router.sub_routers:
+            detach(child)
+            child._parent_router = None
+        router.sub_routers.clear()
+
+    detach(dp)
