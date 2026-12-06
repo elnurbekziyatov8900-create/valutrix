@@ -1,4 +1,4 @@
-"""Example: wiring PREMORA into an existing partner bot (Birthday / IELTS / Grandmaster ...).
+"""Example: wiring PREMORA into an existing partner bot (the Birthday bot).
 
 Run standalone for a quick test:
     BOT_TOKEN=... PREMORA_BOT=premora_bot PREMORA_SOURCE=birthday python partner_bot.py

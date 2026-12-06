@@ -8,7 +8,7 @@ from app.database.models.enums import ReferralEventType
 
 
 class ReferralSource(TimestampMixin, Base):
-    """A traffic source, normally one of the owner's partner bots (``birthday``, ``ielts`` ...)."""
+    """A traffic source, normally one of the owner's partner bots (e.g. ``birthday``)."""
 
     __tablename__ = "referral_sources"
 

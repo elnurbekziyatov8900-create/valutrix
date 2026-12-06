@@ -1,12 +1,12 @@
 # Connecting your bots to PREMORA
 
-Your existing bots (Birthday, IELTS, Grandmaster, …) send their users to PREMORA through **deep links**.
+The Birthday bot sends its users to PREMORA through a **deep link**.
 PREMORA records which bot each customer came from (first touch, never overwritten) and reports users,
 purchases, revenue and conversion per bot in `/admin → 🔗 Referral Sources`.
 
 ## 1. Create a source per bot
 
-The seed command already creates `birthday`, `ielts`, `grandmaster` and `ziyo`:
+The seed command already creates the `birthday` source:
 
 ```bash
 python -m app.cli seed

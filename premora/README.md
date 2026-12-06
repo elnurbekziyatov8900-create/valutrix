@@ -3,9 +3,9 @@
 **Premium Experience, Without Limits.**
 
 PREMORA is a Telegram digital marketplace bot. It sells Telegram Premium, Telegram Stars, Telegram Gifts and
-other digital products for **Telegram Stars (XTR)**. It works together with the owner's other bots
-(Birthday, IELTS, Grandmaster, …): they send users to PREMORA through deep links, and PREMORA reports
-users, purchases, revenue and conversion for each bot.
+other digital products for **Telegram Stars (XTR)**. It works together with the owner's **Birthday** bot:
+that bot sends users to PREMORA through a deep link, and PREMORA reports the users, purchases, revenue
+and conversion it brings in. More sources can be added later from the admin panel.
 
 - Python 3.12 · aiogram 3 · async SQLAlchemy 2 · PostgreSQL · Redis · Alembic · aiohttp
 - Interface in English, Uzbek and Russian (English by default; each user can switch)
@@ -95,7 +95,7 @@ docker compose logs -f bot
 ```
 
 When the container starts, it applies migrations (`alembic upgrade head`) and creates the reference
-data: categories and the `birthday`, `ielts`, `grandmaster` and `ziyo` referral sources. Example
+data: categories and the `birthday` referral source. Example
 products are **not** created automatically:
 
 ```bash

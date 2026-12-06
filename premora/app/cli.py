@@ -2,7 +2,7 @@
 
 Commands
 --------
-seed [--demo]                 reference categories + referral sources for the partner bots;
+seed [--demo]                 reference categories + the Birthday bot referral source;
                               ``--demo`` also adds example products (review prices before enabling!)
 source <code> <name> [bot]    create a referral source (a partner bot or campaign channel)
 api-key <code>                rotate the partner API key of a source (printed once)
@@ -30,12 +30,10 @@ from app.services.referral_service import ReferralService
 
 SYSTEM_ACTOR = 0
 
-# The owner's existing bots (they send users to PREMORA via ?start=source_<code>).
+# The owner's partner bot that sends users to PREMORA via ?start=source_<code>.
+# More sources can be added later in /admin → Referral Sources or with ``python -m app.cli source``.
 PARTNER_SOURCES = [
     ("birthday", "Birthday bot", None),
-    ("ielts", "IELTS bot", None),
-    ("grandmaster", "Grandmaster bot", None),
-    ("ziyo", "Ziyo bot", None),
 ]
 
 
