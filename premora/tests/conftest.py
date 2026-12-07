@@ -14,8 +14,8 @@ from typing import Any
 import pytest
 from aiogram import Bot, Dispatcher, Router
 from aiogram.client.session.base import BaseSession
-from aiogram.methods import SendMessage, SendPhoto, TelegramMethod
-from aiogram.types import Chat, Message
+from aiogram.methods import GetUserProfilePhotos, SendMessage, SendPhoto, TelegramMethod
+from aiogram.types import Chat, Message, UserProfilePhotos
 from aiogram.types import User as TgUser
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
@@ -63,6 +63,8 @@ class RecordingSession(BaseSession):
 
     async def make_request(self, bot: Bot, method: TelegramMethod[Any], timeout: int | None = None) -> Any:
         self.requests.append(method)
+        if isinstance(method, GetUserProfilePhotos):
+            return UserProfilePhotos(total_count=0, photos=[])
         if isinstance(method, (SendMessage, SendPhoto)):
             return Message(
                 message_id=len(self.requests),
