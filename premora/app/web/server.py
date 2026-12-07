@@ -10,9 +10,6 @@ GET /api/v1/link?campaign=xmas   header ``X-Premora-Key``
 
 from __future__ import annotations
 
-import time
-from collections import defaultdict, deque
-
 from aiohttp import web
 from sqlalchemy import text
 
@@ -20,32 +17,11 @@ from app.config import SUPPORTED_LANGUAGES
 from app.logger import get_logger
 from app.services.container import AppContext, Services
 from app.utils.text import is_valid_code
+from app.web.keys import API_READ_LIMITER, API_WRITE_LIMITER, CTX_KEY, LIMITER_KEY, RateLimiter
+from app.webapp_api.context import domain_errors
+from app.webapp_api.routes import setup_webapp_api
 
 log = get_logger(__name__)
-CTX_KEY: web.AppKey[AppContext] = web.AppKey("ctx", AppContext)
-
-
-class _RateLimiter:
-    """Sliding-window limiter per API key / IP (in-process; enough for one PREMORA instance)."""
-
-    def __init__(self, per_minute: int) -> None:
-        self.per_minute = per_minute
-        self.hits: dict[str, deque[float]] = defaultdict(deque)
-
-    def allow(self, key: str) -> bool:
-        now = time.monotonic()
-        window = self.hits[key]
-        while window and now - window[0] > 60:
-            window.popleft()
-        if len(window) >= self.per_minute:
-            return False
-        window.append(now)
-        if len(self.hits) > 10_000:
-            self.hits.clear()
-        return True
-
-
-LIMITER_KEY: web.AppKey[_RateLimiter] = web.AppKey("limiter", _RateLimiter)
 
 
 async def health(request: web.Request) -> web.Response:
@@ -126,12 +102,15 @@ async def security_headers(request: web.Request, handler):  # type: ignore[no-un
 
 
 def build_web_app(ctx: AppContext) -> web.Application:
-    app = web.Application(middlewares=[security_headers], client_max_size=1024 * 1024)
+    app = web.Application(middlewares=[security_headers, domain_errors], client_max_size=1024 * 1024)
     app[CTX_KEY] = ctx
-    app[LIMITER_KEY] = _RateLimiter(ctx.settings.partner_api_rate_limit_per_minute)
+    app[LIMITER_KEY] = RateLimiter(ctx.settings.partner_api_rate_limit_per_minute)
+    app[API_READ_LIMITER] = RateLimiter(60)
+    app[API_WRITE_LIMITER] = RateLimiter(10)
     app.router.add_get("/health", health)
     app.router.add_get("/ready", ready)
     if ctx.settings.partner_api_enabled:
         app.router.add_get("/api/v1/promo", promo)
         app.router.add_get("/api/v1/link", link)
+    setup_webapp_api(app)
     return app

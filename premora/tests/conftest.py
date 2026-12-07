@@ -255,3 +255,43 @@ def init_data_for(
     if start_param:
         fields["start_param"] = start_param
     return sign_init_data(fields, bot_token)
+
+
+class ApiClient:
+    """aiohttp TestClient wrapper that signs every Mini App request as one Telegram user."""
+
+    def __init__(self, client: Any) -> None:
+        self.client = client
+        self.init_data: str | None = None
+
+    def login(self, user_id: int = 1001, **kwargs: Any) -> ApiClient:
+        self.init_data = init_data_for(user_id, **kwargs)
+        return self
+
+    def _headers(self, extra: dict[str, str] | None) -> dict[str, str]:
+        headers = dict(extra or {})
+        if self.init_data is not None:
+            headers["Authorization"] = f"tma {self.init_data}"
+        return headers
+
+    async def request(self, method: str, path: str, *, headers: dict[str, str] | None = None, **kw: Any):  # type: ignore[no-untyped-def]
+        return await self.client.request(method, path, headers=self._headers(headers), **kw)
+
+    async def get(self, path: str, **kw: Any):  # type: ignore[no-untyped-def]
+        return await self.request("GET", path, **kw)
+
+    async def post(self, path: str, **kw: Any):  # type: ignore[no-untyped-def]
+        return await self.request("POST", path, **kw)
+
+    async def patch(self, path: str, **kw: Any):  # type: ignore[no-untyped-def]
+        return await self.request("PATCH", path, **kw)
+
+
+@pytest.fixture
+async def api(ctx: AppContext) -> AsyncIterator[ApiClient]:
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from app.web.server import build_web_app
+
+    async with TestClient(TestServer(build_web_app(ctx))) as client:
+        yield ApiClient(client)
