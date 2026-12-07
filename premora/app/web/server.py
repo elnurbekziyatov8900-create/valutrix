@@ -20,6 +20,7 @@ from app.payments.payme import payme_webhook
 from app.services.container import AppContext, Services
 from app.utils.text import is_valid_code
 from app.web.keys import API_READ_LIMITER, API_WRITE_LIMITER, CTX_KEY, LIMITER_KEY, RateLimiter
+from app.web.spa import CSP, is_spa_path, setup_spa
 from app.webapp_api.context import domain_errors
 from app.webapp_api.routes import setup_webapp_api
 
@@ -99,7 +100,11 @@ async def link(request: web.Request) -> web.Response:
 async def security_headers(request: web.Request, handler):  # type: ignore[no-untyped-def]
     response = await handler(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "DENY")
+    if is_spa_path(request.path):
+        # Telegram Web shows the Mini App in an iframe: framing is limited by CSP instead of X-Frame-Options.
+        response.headers.setdefault("Content-Security-Policy", CSP)
+    else:
+        response.headers.setdefault("X-Frame-Options", "DENY")
     return response
 
 
@@ -120,4 +125,5 @@ def build_web_app(ctx: AppContext) -> web.Application:
         app.router.add_post("/payments/click/prepare", click_prepare)
         app.router.add_post("/payments/click/complete", click_complete)
     setup_webapp_api(app)
+    setup_spa(app)
     return app

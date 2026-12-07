@@ -204,7 +204,7 @@
 }
 
 .moneyGold {
-  background: var(--gold-gradient);
+  background: var(--gold-text);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

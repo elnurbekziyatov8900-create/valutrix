@@ -313,30 +313,6 @@
   font-weight: 700;
 }
 
-.sticky {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 15;
-  padding: var(--space-3) var(--space-4) calc(var(--safe-bottom) + var(--space-3));
-  background: linear-gradient(to top, var(--bg) 65%, transparent);
-  display: flex;
-  justify-content: center;
-}
-
-.sticky > * {
-  width: 100%;
-  max-width: 528px;
-}
-
-.hint {
-  text-align: center;
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 6px;
-}
-
 /* ---------- Order detail ---------- */
 .resultHead {
   display: flex;

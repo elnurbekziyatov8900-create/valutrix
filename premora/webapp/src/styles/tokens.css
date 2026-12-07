@@ -21,6 +21,7 @@
   --amber: #ffb547;
 
   --gold-gradient: linear-gradient(135deg, var(--gold-1) 0%, var(--gold-2) 100%);
+  --gold-text: var(--gold-gradient);
   --stars-gradient: linear-gradient(140deg, #ffd56b 0%, #f2a93b 55%, #c9761d 100%);
   --premium-gradient: linear-gradient(140deg, #8f7bff 0%, #6d5bff 45%, #3a7bff 100%);
   --gifts-gradient: linear-gradient(140deg, #ffa3c4 0%, #ff7aa8 50%, #d9487e 100%);
@@ -61,9 +62,11 @@
   --text: #16141c;
   --muted: #6c6878;
   --faint: #9c98a8;
-  --gold-2: #c98a2a;
+  --gold-2: #b07818;
+  --gold-text: linear-gradient(135deg, #b8862b 0%, #8a5a10 100%);
   --green: #12a36a;
   --red: #d93f3f;
+  --amber: #a86400;
   --shadow: 0 10px 30px rgba(60, 40, 10, 0.1);
   --shadow-gold: 0 8px 24px rgba(201, 138, 42, 0.3);
 

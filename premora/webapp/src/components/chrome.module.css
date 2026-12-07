@@ -194,7 +194,7 @@
   font-size: 34px;
   font-weight: 800;
   letter-spacing: 0.22em;
-  background: var(--gold-gradient);
+  background: var(--gold-text);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -249,3 +249,23 @@
     opacity: 0.9;
   }
 }
+
+/* ---------- Sticky action bar ---------- */
+.sticky {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  padding: var(--space-3) var(--space-4) calc(var(--safe-bottom) + var(--space-3));
+  background: linear-gradient(to top, var(--bg) 65%, transparent);
+  display: flex;
+  justify-content: center;
+}
+
+.sticky > * {
+  width: 100%;
+  max-width: 528px;
+}
+
+

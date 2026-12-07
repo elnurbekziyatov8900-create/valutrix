@@ -34,6 +34,10 @@
 }
 
 .wordmark {
+  background: var(--gold-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   font-weight: 800;
   letter-spacing: 0.24em;
   font-size: 14px;

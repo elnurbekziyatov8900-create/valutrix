@@ -29,7 +29,7 @@ export default function Wallet() {
 
       <section className={s.balanceCard} aria-label={t("wallet.balance")}>
         <div className={s.cardTop}>
-          <span className={`${s.wordmark} gold-text`}>PREMORA</span>
+          <span className={s.wordmark}>PREMORA</span>
           <span className={s.chip} aria-hidden />
         </div>
         <div>

@@ -1,7 +1,7 @@
 import { CreditCard, Smartphone, WalletCards } from "lucide-react";
 import { useState } from "react";
 
-import { useToast } from "../components/chrome";
+import { StickyBar, useToast } from "../components/chrome";
 import { Button, Card, Field, Message } from "../components/ui";
 import { createTopup, type TopupMethod } from "../lib/api";
 import { formatMoney, groupDigits, parseAmount } from "../lib/format";
@@ -11,7 +11,6 @@ import { navigate, type Route } from "../lib/router";
 import { openLink } from "../lib/telegram";
 import { invalidate } from "../lib/useApi";
 import s from "../styles/money.module.css";
-import shop from "../styles/shop.module.css";
 
 const METHOD_ICON: Record<TopupMethod, typeof CreditCard> = {
   CARD_TRANSFER: CreditCard,
@@ -130,14 +129,12 @@ export default function Topup({ route }: { route: Route }) {
         })}
       </section>
 
-      <div className={shop.sticky}>
-        <div>
-          <Button block loading={busy} disabled={!valid || !method} onClick={() => void submit()}>
-            {t("topup.continue")}
-            {valid ? ` · ${formatMoney(amount)}` : ""}
-          </Button>
-        </div>
-      </div>
+      <StickyBar>
+        <Button block loading={busy} disabled={!valid || !method} onClick={() => void submit()}>
+          {t("topup.continue")}
+          {valid ? ` · ${formatMoney(amount)}` : ""}
+        </Button>
+      </StickyBar>
     </main>
   );
 }

@@ -11,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { errorMessage, useT } from "../lib/i18n";
 import { haptics } from "../lib/haptics";
@@ -75,7 +76,7 @@ export function Sheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  return createPortal(
     <div className={s.backdrop} onClick={onClose} role="presentation">
       <div className={s.sheet} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <span className={s.grabber} aria-hidden />
@@ -89,7 +90,18 @@ export function Sheet({
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** A bottom action bar that stays on screen (rendered at body level, outside page transforms). */
+export function StickyBar({ children }: { children: ReactNode }) {
+  return createPortal(
+    <div className={s.sticky}>
+      <div>{children}</div>
+    </div>,
+    document.body,
   );
 }
 
@@ -151,7 +163,7 @@ export function Confetti({ run }: { run: boolean }) {
     [run],
   );
   if (!run || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return null;
-  return (
+  return createPortal(
     <div className={s.confetti} aria-hidden>
       {pieces.map((p, i) => (
         <span
@@ -168,7 +180,8 @@ export function Confetti({ run }: { run: boolean }) {
           }
         />
       ))}
-    </div>
+    </div>,
+    document.body,
   );
 }
 

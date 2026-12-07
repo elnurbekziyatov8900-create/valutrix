@@ -1,4 +1,12 @@
 # syntax=docker/dockerfile:1.7
+# ---------- build stage: Mini App frontend ----------
+FROM node:20-alpine AS webapp
+WORKDIR /w
+COPY webapp/package*.json ./
+RUN npm ci
+COPY webapp ./
+RUN npm run build
+
 # ---------- build stage: compile wheels ----------
 FROM python:3.12-slim AS builder
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -22,6 +30,7 @@ RUN pip install --no-index --find-links=/wheels /wheels/* && rm -rf /wheels
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY app ./app
+COPY --from=webapp /w/dist ./webapp/dist
 COPY docker-entrypoint.sh ./
 RUN chmod +x docker-entrypoint.sh && chown -R premora:premora /app
 USER premora

@@ -1,7 +1,7 @@
 import { Gift, User } from "lucide-react";
 import { useState } from "react";
 
-import { ErrorCard, useToast } from "../components/chrome";
+import { ErrorCard, StickyBar, useToast } from "../components/chrome";
 import { ConfirmSheet } from "../components/ConfirmSheet";
 import { PromoField } from "../components/PromoField";
 import { RecipientField } from "../components/RecipientField";
@@ -92,7 +92,7 @@ export default function Checkout({ route }: { route: Route }) {
         <Button block disabled>
           {t("checkout.pay")}
         </Button>
-        <p className={s.hint}>{t("checkout.check_first")}</p>
+        <p className="muted" style={{ textAlign: "center", fontSize: 12, marginTop: 6 }}>{t("checkout.check_first")}</p>
       </>
     );
   } else if (need > 0) {
@@ -183,9 +183,7 @@ export default function Checkout({ route }: { route: Route }) {
         </Row>
       </Card>
 
-      <div className={s.sticky}>
-        <div>{action}</div>
-      </div>
+      <StickyBar>{action}</StickyBar>
 
       <ConfirmSheet
         open={confirming}
