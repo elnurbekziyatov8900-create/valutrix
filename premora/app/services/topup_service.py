@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.services.container import AppContext
+    from app.services.notification_service import NotificationService
 
 log = get_logger(__name__)
 REDIRECT_TTL = timedelta(hours=12)
@@ -147,8 +148,30 @@ class TopupService:
         return payment
 
     async def submit_receipt(self, public_id: str, user_id: int, image: bytes, filename: str) -> Payment:
-        """Store the receipt photo (as a Telegram file) and ask the administrators to review it."""
+        """Store the receipt photo (as a Telegram file) and ask the administrators to review it.
+
+        The Telegram upload is slow, so it runs without holding the payment's row lock: the state is
+        checked under the lock, the lock is released, the photo is sent, then the row is locked again
+        and the file id stored only if the top-up is still waiting for a receipt.
+        """
         payment = await self.get_for_user(public_id, user_id, for_update=True)
+        self._ensure_receipt_allowed(payment)
+        user = await self.users.get(user_id)
+        assert user is not None
+        await self.session.commit()
+        file_id = await self.ctx.notifier.topup_for_review(
+            payment, user, BufferedInputFile(image, filename=filename or "receipt.jpg")
+        )
+        if file_id is None:
+            raise PremoraError("receipt not delivered", i18n_key="error.receipt_failed")
+        payment = await self.get_for_user(public_id, user_id, for_update=True)
+        self._ensure_card_pending(payment)
+        payment.receipt_file_id = file_id
+        await self.session.commit()
+        log.info("topup.receipt", payment=payment.public_id)
+        return payment
+
+    def _ensure_receipt_allowed(self, payment: Payment) -> None:
         self._ensure_card_pending(payment)
         if (
             payment.receipt_file_id is None
@@ -156,17 +179,6 @@ class TopupService:
             and payment.expires_at <= utcnow()
         ):
             raise ValidationError("expired", i18n_key="error.topup_state")
-        user = await self.users.get(user_id)
-        assert user is not None
-        file_id = await self.ctx.notifier.topup_for_review(
-            payment, user, BufferedInputFile(image, filename=filename or "receipt.jpg")
-        )
-        if file_id is None:
-            raise PremoraError("receipt not delivered", i18n_key="error.receipt_failed")
-        payment.receipt_file_id = file_id
-        await self.session.commit()
-        log.info("topup.receipt", payment=payment.public_id)
-        return payment
 
     async def cancel_by_user(self, public_id: str, user_id: int) -> Payment:
         payment = await self.get_for_user(public_id, user_id, for_update=True)
@@ -236,10 +248,10 @@ class TopupService:
         )
         await self.session.commit()
         log.info("topup.credited", payment=payment.public_id, amount=amount, actor=actor_id)
+        # Payment webhooks must answer fast, so the Telegram message goes out after the reply.
         t = Translator(user.language_code)
-        await self.ctx.notifier.to_user(
-            user.user_id, t("topup.credited", amount=money(amount), balance=money(user.balance))
-        )
+        text = t("topup.credited", amount=money(amount), balance=money(user.balance))
+        self.ctx.spawn(_notify_user(self.ctx.notifier, user.user_id, text))
         return True
 
     async def reject(self, payment_id: int, *, actor_id: int, reason: str) -> bool:
@@ -320,3 +332,7 @@ def topup_status(payment: Payment) -> str:
     if payment.status is PaymentStatus.PENDING:
         return "review" if payment.receipt_file_id else "pending"
     return "cancelled"
+
+
+async def _notify_user(notifier: NotificationService, user_id: int, text: str) -> None:
+    await notifier.to_user(user_id, text)

@@ -16,6 +16,7 @@ from typing import Protocol
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import SHOP_CURRENCY
 from app.database.models import (
     ActorType,
     Order,
@@ -178,6 +179,14 @@ class PaymentService:
                 actor_id=actor_id,
             )
         else:
+            if payment.currency != SHOP_CURRENCY:
+                # e.g. a wallet payment in Stars from before the switch to so'm: the number means
+                # something else now, so an admin settles it by hand instead.
+                await self.session.commit()  # nothing changed yet: release the locks
+                raise RefundError(
+                    f"payment in {payment.currency} cannot go back to the so'm wallet",
+                    i18n_key="error.refund_not_allowed",
+                )
             self.wallet.credit(
                 user,
                 payment.amount,

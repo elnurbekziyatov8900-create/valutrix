@@ -3,6 +3,7 @@ Click-side cancellation."""
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import hashlib
 from collections.abc import AsyncIterator
@@ -172,9 +173,37 @@ async def test_click_repeat_complete(capi: ApiClient, csvc: Services) -> None:
     payment = await _topup(csvc)
     await _call(capi, "prepare", _fields(payment, 0))
     assert (await _call(capi, "complete", _fields(payment, 1)))["error"] == 0
-    assert (await _call(capi, "complete", _fields(payment, 1)))["error"] == -4
+    # Click retries complete when our answer was lost: the retry must read as the same success.
+    again = await _call(capi, "complete", _fields(payment, 1))
+    assert again["error"] == 0 and again["merchant_confirm_id"] == payment.id
     assert await _balance(csvc) == 50_000
     assert await _topup_txs(csvc) == 1
+    # A different Click transaction for the already-paid top-up is still refused.
+    other = await _call(capi, "complete", _fields(payment, 1, click_trans_id="9002"))
+    assert other["error"] == -6
+
+
+async def test_click_complete_does_not_wait_for_telegram(
+    capi: ApiClient, csvc: Services, click_ctx: AppContext
+) -> None:
+    """Click times out quickly; the user's "credited" message must not delay the webhook answer."""
+    payment = await _topup(csvc)
+    await _call(capi, "prepare", _fields(payment, 0))
+    release = asyncio.Event()
+    sent: list[int] = []
+
+    async def stuck_send(user_id: int, text: str, reply_markup: Any = None) -> bool:
+        await release.wait()
+        sent.append(user_id)
+        return True
+
+    click_ctx.notifier.to_user = stuck_send  # type: ignore[method-assign]
+    done = await asyncio.wait_for(_call(capi, "complete", _fields(payment, 1)), timeout=3)
+    assert done["error"] == 0
+    assert await _balance(csvc) == 50_000
+    release.set()
+    await asyncio.gather(*click_ctx.background_tasks)
+    assert sent == [1001]
 
 
 async def test_click_complete_with_click_error_cancels(capi: ApiClient, csvc: Services) -> None:

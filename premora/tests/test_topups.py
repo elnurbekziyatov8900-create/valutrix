@@ -182,3 +182,89 @@ async def test_user_cannot_read_other_users_topup(api: ApiClient, services: Serv
     payment, _ = await services.topups.create(2002, 50_000, PaymentMethod.CARD_TRANSFER)
     r = await api.login(1001).get(f"/api/app/topups/{payment.public_id}")
     assert r.status == 404
+
+
+async def test_receipt_body_is_read_before_a_db_session_opens(
+    api: ApiClient, services: Services, ctx: AppContext
+) -> None:
+    """A slow upload must not hold a database connection while its bytes trickle in."""
+    import asyncio
+
+    await _cards(services)
+    api.login(1001)
+    topup = await _new_topup(api)
+
+    real_factory = ctx.session_factory
+    open_sessions = 0
+
+    class CountingSession:
+        def __init__(self) -> None:
+            self.inner = real_factory()
+
+        async def __aenter__(self):  # type: ignore[no-untyped-def]
+            nonlocal open_sessions
+            open_sessions += 1
+            return await self.inner.__aenter__()
+
+        async def __aexit__(self, *exc: Any) -> None:
+            nonlocal open_sessions
+            open_sessions -= 1
+            await self.inner.__aexit__(*exc)
+
+    ctx.session_factory = CountingSession  # type: ignore[assignment]
+    seen_while_streaming: list[int] = []
+    boundary = "premoraboundary"
+    head = (
+        f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="r.png"\r\n'
+        "Content-Type: image/png\r\n\r\n"
+    ).encode()
+
+    async def body():  # type: ignore[no-untyped-def]
+        yield head + PNG[:8]
+        await asyncio.sleep(0.3)
+        seen_while_streaming.append(open_sessions)
+        yield PNG[8:] + f"\r\n--{boundary}--\r\n".encode()
+
+    try:
+        r = await api.post(
+            f"/api/app/topups/{topup['id']}/receipt",
+            data=body(),
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        )
+    finally:
+        ctx.session_factory = real_factory
+    assert r.status == 200
+    assert seen_while_streaming == [0]
+
+
+async def test_receipt_is_sent_to_admins_without_holding_the_row_lock(
+    api: ApiClient, services: Services, ctx: AppContext
+) -> None:
+    """The Telegram upload is slow; other writers must be able to lock the top-up meanwhile."""
+    from sqlalchemy.exc import DBAPIError
+
+    from app.database.models import Payment
+
+    await _cards(services)
+    api.login(1001)
+    topup = await _new_topup(api)
+    real_send = ctx.notifier.topup_for_review
+    locked_elsewhere: list[bool] = []
+
+    async def probing_send(payment, user, photo):  # type: ignore[no-untyped-def]
+        async with ctx.session_factory() as other:
+            stmt = select(Payment.id).where(Payment.public_id == topup["id"]).with_for_update(nowait=True)
+            try:
+                await other.execute(stmt)
+                locked_elsewhere.append(False)
+            except DBAPIError:
+                locked_elsewhere.append(True)
+            await other.rollback()
+        return await real_send(payment, user, photo)
+
+    ctx.notifier.topup_for_review = probing_send  # type: ignore[method-assign]
+    form = FormData()
+    form.add_field("file", PNG, filename="r.png", content_type="image/png")
+    r = await api.post(f"/api/app/topups/{topup['id']}/receipt", data=form)
+    assert r.status == 200
+    assert locked_elsewhere == [False]

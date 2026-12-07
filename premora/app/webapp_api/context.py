@@ -100,16 +100,26 @@ def authenticate(request: web.Request) -> InitData:
         raise api_error(401, "unauthorized") from None
 
 
-@asynccontextmanager
-async def api_user(
-    request: web.Request, *, write: bool = False
-) -> AsyncIterator[tuple[InitData, User, Services, Translator]]:
-    """Authenticate the Mini App user and open a DB session bound to the request."""
-    ctx: AppContext = request.app[CTX_KEY]
+def admit(request: web.Request, *, write: bool = False) -> InitData:
+    """Authenticate and rate-limit a request without touching the database."""
     init = authenticate(request)
     limiter = request.app[API_WRITE_LIMITER if write else API_READ_LIMITER]
     if not limiter.allow(f"u{init.user.id}"):
         raise api_error(429, "rate_limited")
+    return init
+
+
+@asynccontextmanager
+async def api_user(
+    request: web.Request, *, write: bool = False, init: InitData | None = None
+) -> AsyncIterator[tuple[InitData, User, Services, Translator]]:
+    """Authenticate the Mini App user and open a DB session bound to the request.
+
+    Pass ``init`` from an earlier :func:`admit` call to skip authenticating twice.
+    """
+    ctx: AppContext = request.app[CTX_KEY]
+    if init is None:
+        init = admit(request, write=write)
     async with ctx.session_factory() as session:
         services = Services(session, ctx)
         result = await services.users.get_or_create(init.user)

@@ -111,6 +111,13 @@ def signature(fields: dict[str, str], secret: str, *, complete: bool) -> str:
     return hashlib.md5(raw.encode()).hexdigest()  # noqa: S324 - Click's signature scheme
 
 
+def _same_amount(raw: str, amount: int) -> bool:
+    try:
+        return Decimal(raw) == amount
+    except InvalidOperation:
+        return False
+
+
 class ClickError(Exception):
     def __init__(self, code: int) -> None:
         super().__init__(code)
@@ -158,11 +165,8 @@ class ClickMerchant:
             raise ClickError(ERR_ALREADY_PAID)
         if payment.status is not PaymentStatus.PENDING:
             raise ClickError(ERR_CANCELLED)
-        try:
-            if Decimal(amount) != payment.amount:
-                raise ClickError(ERR_AMOUNT)
-        except InvalidOperation:
-            raise ClickError(ERR_AMOUNT) from None
+        if not _same_amount(amount, payment.amount):
+            raise ClickError(ERR_AMOUNT)
 
     async def prepare(self, fields: dict[str, str]) -> dict[str, Any]:
         self._verify(fields, complete=False)
@@ -194,6 +198,10 @@ class ClickMerchant:
             or payment.provider_tx_id != fields["click_trans_id"]
         ):
             raise ClickError(ERR_TX_NOT_FOUND)
+        if payment.status is PaymentStatus.SUCCEEDED and _same_amount(fields["amount"], payment.amount):
+            # Click repeats complete when it lost our answer: confirm the same transaction again.
+            await self.session.commit()
+            return {"merchant_confirm_id": payment.id}
         self._check_state(payment, fields["amount"])
         try:
             click_error = int(fields["error"])

@@ -16,7 +16,8 @@ from app.services.errors import ValidationError
 from app.services.order_service import OrderGroup
 from app.services.topup_service import topup_status
 from app.services.username_service import UsernameService, clean_username
-from app.webapp_api.context import TRANSLATOR_KEY, api_error, api_user, read_json
+from app.web.keys import CTX_KEY
+from app.webapp_api.context import TRANSLATOR_KEY, admit, api_error, api_user, read_json
 from app.webapp_api.schemas import category_json, me_json, order_json
 
 routes = web.RouteTableDef()
@@ -278,32 +279,40 @@ async def cancel_topup(request: web.Request) -> web.Response:
 
 @routes.post(f"{PREFIX}/topups/{{public_id}}/receipt")
 async def upload_receipt(request: web.Request) -> web.Response:
-    async with api_user(request, write=True) as (_, user, services, t):
-        if request.content_length is not None and request.content_length > MAX_RECEIPT_BYTES + 64 * 1024:
-            raise api_error(413, "too_large", t("error.receipt_too_large"))
-        try:
-            reader = await request.multipart()
-        except (AssertionError, ValueError):
-            raise ValidationError("multipart") from None
-        image = bytearray()
-        while True:
-            part = await reader.next()
-            if part is None:
-                break
-            if not isinstance(part, BodyPartReader) or part.name != "file":
-                continue
-            while chunk := await part.read_chunk(64 * 1024):
-                image.extend(chunk)
-                if len(image) > MAX_RECEIPT_BYTES:
-                    raise api_error(413, "too_large", t("error.receipt_too_large"))
-            break
-        kind = _image_kind(bytes(image[:16]))
-        if kind is None:
-            raise api_error(415, "not_image", t("error.receipt_not_image"))
+    # Read the whole upload before opening a DB session: a slow client must not hold a connection.
+    init = admit(request, write=True)
+    t = Translator(init.user.language_code or request.app[CTX_KEY].settings.default_language)
+    image, kind = await _read_receipt(request, t)
+    async with api_user(request, write=True, init=init) as (_, user, services, _t):
         payment = await services.topups.submit_receipt(
-            request.match_info["public_id"][:24], user.user_id, bytes(image), f"receipt.{kind}"
+            request.match_info["public_id"][:24], user.user_id, image, f"receipt.{kind}"
         )
         return web.json_response(await _topup_json(services, payment))
+
+
+async def _read_receipt(request: web.Request, t: Translator) -> tuple[bytes, str]:
+    if request.content_length is not None and request.content_length > MAX_RECEIPT_BYTES + 64 * 1024:
+        raise api_error(413, "too_large", t("error.receipt_too_large"))
+    try:
+        reader = await request.multipart()
+    except (AssertionError, ValueError):
+        raise ValidationError("multipart") from None
+    image = bytearray()
+    while True:
+        part = await reader.next()
+        if part is None:
+            break
+        if not isinstance(part, BodyPartReader) or part.name != "file":
+            continue
+        while chunk := await part.read_chunk(64 * 1024):
+            image.extend(chunk)
+            if len(image) > MAX_RECEIPT_BYTES:
+                raise api_error(413, "too_large", t("error.receipt_too_large"))
+        break
+    kind = _image_kind(bytes(image[:16]))
+    if kind is None:
+        raise api_error(415, "not_image", t("error.receipt_not_image"))
+    return bytes(image), kind
 
 
 def setup_webapp_api(app: web.Application) -> None:

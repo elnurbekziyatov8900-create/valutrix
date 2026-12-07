@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
 from sqlalchemy import func, select
 
 from app.database.models import (
     DeliveryMethod,
     DiscountType,
+    Order,
     OrderStatus,
     Transaction,
     TransactionType,
 )
 from app.services.container import AppContext, Services
-from app.services.errors import InsufficientBalanceError, ValidationError
+from app.services.errors import InsufficientBalanceError, OrderStateError, ValidationError
 from tests.conftest import ApiClient, make_product, register
 
 
@@ -269,3 +271,81 @@ async def test_failed_delivery_tells_customer_processing(services: Services, ctx
     to_customer = [t for t in texts if "Order in progress" in t or "taking longer" in t]
     assert any("Order in progress" in t for t in to_customer)
     assert not any("taking longer" in t for t in to_customer)
+
+
+async def test_purchase_same_key_in_parallel_returns_the_paid_order(
+    ctx: AppContext, services: Services
+) -> None:
+    """Review: a double tap that reaches the server twice at once must not show an error to either tap."""
+    await register(services)
+    _, variant = await make_product(services, price=10_250)
+    await _fund(services, 1001, 50_000)
+
+    async def attempt() -> tuple[str, str]:
+        async with ctx.session_factory() as session:
+            order = await Services(session, ctx).purchase.buy(
+                1001, variant.id, recipient_username=None, promo_code=None, idempotency_key="dup-key-0001"
+            )
+            return order.public_id, order.status.value
+
+    results = await asyncio.gather(*(attempt() for _ in range(3)), return_exceptions=True)
+    assert all(isinstance(r, tuple) for r in results), results
+    assert len({r[0] for r in results if isinstance(r, tuple)}) == 1
+    assert all(r[1] == "PAID" for r in results if isinstance(r, tuple))
+    assert await _purchases(services, 1001) == 1
+
+
+async def test_failed_checkout_is_cancelled_and_its_key_cannot_pay_another_recipient(
+    services: Services,
+) -> None:
+    """Review: a key that failed for a gift must never later pay that gift when the buyer chose "for me"."""
+    await register(services)
+    _, variant = await make_product(services, price=10_250)
+    with pytest.raises(InsufficientBalanceError):
+        await services.purchase.buy(
+            1001,
+            variant.id,
+            recipient_username="@someone_else",
+            promo_code=None,
+            idempotency_key="key-reuse-01",
+        )
+    status = await services.session.scalar(
+        select(Order.status).where(Order.idempotency_key == "app:1001:key-reuse-01")
+    )
+    assert status is OrderStatus.CANCELLED  # no stale PENDING order
+
+    await _fund(services, 1001, 50_000)
+    with pytest.raises(OrderStateError):
+        await services.purchase.buy(
+            1001, variant.id, recipient_username=None, promo_code=None, idempotency_key="key-reuse-01"
+        )
+    assert await _purchases(services, 1001) == 0
+
+    order = await services.purchase.buy(
+        1001, variant.id, recipient_username=None, promo_code=None, idempotency_key="key-fresh-02"
+    )
+    assert order.status is OrderStatus.PAID and order.recipient_user_id == 1001
+
+
+async def test_open_order_with_same_key_but_other_request_is_refused(services: Services) -> None:
+    """A key that is still in flight for one request cannot be reused for a different one."""
+    await register(services)
+    _, variant = await make_product(services, price=10_250)
+    _, other = await make_product(services, price=5_000)
+    await _fund(services, 1001, 50_000)
+    pending = await services.orders.create_order(1001, variant.id, idempotency_key="app:1001:inflight-0001")
+    await services.orders.set_recipient(pending.public_id, 1001, "someone_else")
+
+    for kwargs in (
+        {"variant_id": variant.id, "recipient_username": None},  # same item, other recipient
+        {"variant_id": other.id, "recipient_username": "@someone_else"},  # other item
+    ):
+        with pytest.raises(OrderStateError):
+            await services.purchase.buy(
+                1001,
+                kwargs["variant_id"],
+                recipient_username=kwargs["recipient_username"],  # type: ignore[arg-type]
+                promo_code=None,
+                idempotency_key="inflight-0001",
+            )
+    assert await _purchases(services, 1001) == 0

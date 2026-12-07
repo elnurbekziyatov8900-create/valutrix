@@ -29,7 +29,8 @@ export default function Checkout({ route }: { route: Route }) {
   const [mode, setMode] = useState<Mode>(route.query.get("gift") ? "gift" : "self");
   const [recipient, setRecipient] = useState<RecipientCheck | null>(null);
   const [promo, setPromo] = useState<{ code: string; quote: Quote } | null>(null);
-  const [idempotencyKey] = useState(newIdempotencyKey); // one key per checkout visit
+  // One key per checkout attempt: kept for a network retry, replaced after the server says no.
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [confirming, setConfirming] = useState(false);
   const [paying, setPaying] = useState(false);
 
@@ -78,6 +79,7 @@ export default function Checkout({ route }: { route: Route }) {
       navigate(`/order/${order.id}?new=1`, { replace: true });
     } catch (err) {
       setConfirming(false);
+      if (!(err instanceof ApiError && err.code === "network")) setIdempotencyKey(newIdempotencyKey());
       if (err instanceof ApiError && err.status === 402) await refresh(); // the button turns into "top up"
       toast(errorMessage(t, err), "error");
     } finally {

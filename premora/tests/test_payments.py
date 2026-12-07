@@ -194,3 +194,33 @@ async def test_stock_decrements_on_payment(services: Services) -> None:
     await _buy(services, variant.id)
     refreshed = await services.products.admin_get_variant(variant.id)
     assert refreshed.stock == 0
+
+
+async def test_refund_of_legacy_stars_wallet_payment_is_refused(services: Services) -> None:
+    """A wallet payment made in Stars before the switch must not come back as the same number of so'm."""
+    await register(services, 1)
+    _, variant = await make_product(services, price=150)
+    order = await services.orders.create_order(1, variant.id)
+    order = await services.orders.orders.get_by_public_id(order.public_id, for_update=True)
+    assert order is not None
+    services.session.add(
+        Payment(
+            public_id="PAYLEGACYWALLET",
+            user_id=1,
+            order_id=order.id,
+            purpose=PaymentPurpose.ORDER,
+            method=PaymentMethod.WALLET,
+            status=PaymentStatus.SUCCEEDED,
+            amount=150,
+            currency="XTR",
+            paid_at=utcnow(),
+        )
+    )
+    transition(order, OrderStatus.PAID)
+    await services.session.commit()
+    public_id = order.public_id
+    with pytest.raises(RefundError):
+        await services.payments.refund_order(public_id, actor_id=ADMIN_ID)
+    await services.session.rollback()
+    assert (await services.users.get(1)).balance == 0
+    assert (await services.orders.get_by_public_id(public_id)).status is OrderStatus.PAID
