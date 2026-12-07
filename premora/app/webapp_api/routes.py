@@ -8,7 +8,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiohttp import BodyPartReader, web
 
 from app.config import SHOP_CURRENCY, SUPPORTED_LANGUAGES
-from app.database.models import OrderStatus, Payment, PaymentMethod, User
+from app.database.models import OrderStatus, Payment, PaymentMethod, ProductVariant, User
 from app.i18n import Translator
 from app.logger import get_logger
 from app.services.container import AppContext, Services
@@ -315,5 +315,44 @@ async def _read_receipt(request: web.Request, t: Translator) -> tuple[bytes, str
     return bytes(image), kind
 
 
+# Telegram gift pictures by file_id; few dozen small .webp files, so kept in memory for the process.
+GIFT_IMAGES: web.AppKey[dict[str, tuple[bytes, str]]] = web.AppKey("gift_images", dict)
+GIFT_IMAGE_CACHE_LIMIT = 256
+
+
+@routes.get(PREFIX + "/gifts/{variant_id:\\d+}/image")
+async def gift_image(request: web.Request) -> web.Response:
+    """Picture of a Telegram gift on sale, proxied so the bot token never reaches the browser.
+
+    Public like any product image: it shows only Telegram's own gift artwork.
+    """
+    ctx = request.app[CTX_KEY]
+    async with ctx.session_factory() as session:
+        variant = await session.get(ProductVariant, int(request.match_info["variant_id"]))
+        file_id = (
+            (variant.fulfillment_data or {}).get("thumb_file_id") if variant and variant.is_active else None
+        )
+    if not file_id:
+        raise api_error(404, "not_found")
+    cache = request.app[GIFT_IMAGES]
+    if file_id not in cache:
+        try:
+            file = await ctx.bot.get_file(file_id)
+            buffer = await ctx.bot.download_file(file.file_path or "", seek=True)
+        except TelegramAPIError:
+            raise api_error(404, "not_found") from None
+        if buffer is None:
+            raise api_error(404, "not_found")
+        content_type = "image/jpeg" if (file.file_path or "").endswith((".jpg", ".jpeg")) else "image/webp"
+        if len(cache) >= GIFT_IMAGE_CACHE_LIMIT:
+            cache.clear()
+        cache[file_id] = (buffer.read(), content_type)
+    body, content_type = cache[file_id]
+    return web.Response(
+        body=body, content_type=content_type, headers={"Cache-Control": "public, max-age=86400"}
+    )
+
+
 def setup_webapp_api(app: web.Application) -> None:
+    app[GIFT_IMAGES] = {}
     app.router.add_routes(routes)

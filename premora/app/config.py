@@ -87,6 +87,8 @@ class Settings(BaseSettings):
         default_factory=lambda: [50, 100, 250, 500, 1000]
     )
     wallet_max_topup: int = Field(default=100_000, ge=1)
+    # Telegram gifts are paid from the bot's Stars: so'm per Star it costs us, then the markup on top.
+    gift_star_price: int = Field(default=250, ge=1, le=100_000)
     gift_markup_percent: int = Field(default=15, ge=0, le=500)
     support_username: str | None = None
 

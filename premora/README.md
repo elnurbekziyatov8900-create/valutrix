@@ -155,7 +155,8 @@ Every setting is an environment variable; see [`.env.example`](.env.example). Th
 | `INIT_DATA_MAX_AGE_SECONDS` | – | How old a Mini App login (`initData`) may be (default 86400). |
 | `PAYME_MERCHANT_ID`, `PAYME_KEY`, `PAYME_TEST_MODE` | – | Payme top-ups (see [Mini App and payments](#mini-app-and-payments)). |
 | `CLICK_SERVICE_ID`, `CLICK_MERCHANT_ID`, `CLICK_SECRET_KEY`, `CLICK_MERCHANT_USER_ID` | – | Click top-ups. |
-| `GIFT_MARKUP_PERCENT` | – | Markup applied when syncing Telegram Gifts into the catalog. |
+| `GIFT_STAR_PRICE` | – | What one Star costs you in so'm (default 250); Telegram Gift prices are built from it. |
+| `GIFT_MARKUP_PERCENT` | – | Markup on top of that cost for Telegram Gifts (default 15). |
 
 Runtime switches (`maintenance_mode`, `sales_enabled`, `auto_fulfillment`) are set in
 `/admin → ⚙️ Settings` and stored in the database, so changing them needs no restart.
@@ -212,13 +213,21 @@ credentials are set. A top-up credits the wallet exactly once, whatever the prov
 | Delivery method | How it works |
 |---|---|
 | `TELEGRAM_PREMIUM_GIFT` | Automatic via `giftPremiumSubscription` (3/6/12 months = 1000/1500/2500 Stars, paid from the **bot's** Stars balance). |
-| `TELEGRAM_GIFT` | Automatic via `sendGift`. Use `/admin → Products → 🎁 Sync` to import the gifts from `getAvailableGifts` with your markup. |
+| `TELEGRAM_GIFT` | Automatic via `sendGift`. Press `/admin → Products → 🎁 Sync` once to put the gifts from `getAvailableGifts` on sale; see below. |
 | `MANUAL` | The order stays in `PROCESSING`, admins are notified, and an operator delivers it and taps **Mark delivered**. |
 
 Automatic delivery runs only when **auto_fulfillment** is ON in Settings. Otherwise every order
 goes to the manual queue. An order becomes `DELIVERED` only after the Telegram API confirms the delivery
 or an admin marks it, so no delivery is ever faked. Failed deliveries move to `FAILED` with the reason,
 and can be retried or refunded.
+
+**Telegram Gifts.** One press of `/admin → Products → 🎁 Sync` puts every gift the bot can send on sale.
+- **Price:** Stars × `GIFT_STAR_PRICE` × (100 + `GIFT_MARKUP_PERCENT`)%, rounded up to 100 so'm (a 15 ⭐
+  gift is 4 400 so'm with the defaults). You can change any price in the admin panel; a sync only raises
+  a price that is below what the gift costs in Stars.
+- **Kept up to date:** every 6 hours the bot re-reads Telegram's list. New gifts go on sale and admins
+  get a message; sold-out, Premium-only or over-the-limit gifts are hidden.
+- **Pictures:** the Mini App shows Telegram's own picture of each gift (proxied by the bot, cached).
 
 **Keeping the bot's Stars balance funded.** Premium and gift delivery spend the bot's own Stars.
 - **Funding:** `/admin → ⚙️ Settings → ⭐ Bot Stars balance` shows the balance and how many 3/6/12-month gifts
@@ -229,7 +238,7 @@ and can be retried or refunded.
   covers it. The customer is never told it failed.
 - **Low-balance alert:** while automatic delivery is ON, admins get one alert each time the balance drops
   below 2 500 ⭐ (one 12-month gift).
-- **Gift recipients:** Premium can be gifted automatically only to a Telegram user whose id the bot knows
+- **Gift recipients:** Premium and gifts can be sent automatically only to a Telegram user whose id the bot knows
   (the buyer, or a recipient who has used the bot). Gifts to other usernames go to the manual queue.
 
 ## Admin panel

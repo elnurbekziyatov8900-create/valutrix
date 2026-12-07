@@ -5,7 +5,7 @@ import { ErrorCard, StickyBar, useToast } from "../components/chrome";
 import { ConfirmSheet } from "../components/ConfirmSheet";
 import { PromoField } from "../components/PromoField";
 import { RecipientField } from "../components/RecipientField";
-import { Button, Card, Illustration, illustrationFor, Message, Money, Row, Skeleton, Tabs } from "../components/ui";
+import { Button, Card, illustrationFor, Message, Money, ProductArt, Row, Skeleton, Tabs } from "../components/ui";
 import { ApiError, createOrder, getCatalog, newIdempotencyKey, type Quote, type RecipientCheck } from "../lib/api";
 import { findVariant, topupFor, variantLabel } from "../lib/catalog";
 import { formatMoney } from "../lib/format";
@@ -117,7 +117,7 @@ export default function Checkout({ route }: { route: Route }) {
       <h1>{t("checkout.title")}</h1>
 
       <Card className={s.product}>
-        <Illustration kind={kind} size={64} />
+        <ProductArt image={ref.variant.image} kind={kind} size={64} />
         <div className={s.productBody}>
           <h2>{variantLabel(ref, t)}</h2>
           {ref.product.description && <p className="muted">{ref.product.description}</p>}

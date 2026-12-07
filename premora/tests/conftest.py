@@ -14,8 +14,17 @@ from typing import Any
 import pytest
 from aiogram import Bot, Dispatcher, Router
 from aiogram.client.session.base import BaseSession
-from aiogram.methods import GetMyStarBalance, GetUserProfilePhotos, SendMessage, SendPhoto, TelegramMethod
-from aiogram.types import Chat, Message, PhotoSize, StarAmount, UserProfilePhotos
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.methods import (
+    GetAvailableGifts,
+    GetFile,
+    GetMyStarBalance,
+    GetUserProfilePhotos,
+    SendMessage,
+    SendPhoto,
+    TelegramMethod,
+)
+from aiogram.types import Chat, File, Gifts, Message, PhotoSize, StarAmount, UserProfilePhotos
 from aiogram.types import User as TgUser
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
@@ -57,11 +66,23 @@ class RecordingSession(BaseSession):
         super().__init__()
         self.requests: list[TelegramMethod[Any]] = []
         self.star_balance = 0  # what getMyStarBalance reports
+        self.available_gifts = Gifts(gifts=[])  # what getAvailableGifts reports
+        self.files: dict[str, bytes] = {}  # file_id -> content served by getFile + download
 
     async def make_request(self, bot: Bot, method: TelegramMethod[Any], timeout: int | None = None) -> Any:
         self.requests.append(method)
         if isinstance(method, GetMyStarBalance):
             return StarAmount(amount=self.star_balance)
+        if isinstance(method, GetAvailableGifts):
+            return self.available_gifts
+        if isinstance(method, GetFile):
+            if method.file_id not in self.files:
+                raise TelegramBadRequest(method, "Bad Request: invalid file_id")
+            return File(
+                file_id=method.file_id,
+                file_unique_id=f"u{method.file_id}",
+                file_path=f"thumbnails/{method.file_id}.webp",
+            )
         if isinstance(method, GetUserProfilePhotos):
             return UserProfilePhotos(total_count=0, photos=[])
         if isinstance(method, SendPhoto):
@@ -82,9 +103,9 @@ class RecordingSession(BaseSession):
             )
         return True
 
-    async def stream_content(self, *args: Any, **kwargs: Any):  # type: ignore[no-untyped-def,override]
-        raise NotImplementedError
-        yield b""  # pragma: no cover
+    async def stream_content(self, url: str, *args: Any, **kwargs: Any):  # type: ignore[no-untyped-def,override]
+        file_id = url.rsplit("/", 1)[-1].removesuffix(".webp")
+        yield self.files[file_id]
 
     async def close(self) -> None:
         return None

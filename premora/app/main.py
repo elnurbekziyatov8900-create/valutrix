@@ -38,6 +38,7 @@ from app.handlers.admin import build_admin_router
 from app.logger import configure_logging, get_logger
 from app.middlewares import DatabaseMiddleware, ThrottlingMiddleware, UserContextMiddleware
 from app.services.container import AppContext
+from app.services.gift_catalog import gift_sync_loop
 from app.services.notification_service import NotificationService
 from app.services.settings_service import SettingsCache
 from app.services.telegram_gateway import TelegramStarsGateway
@@ -178,6 +179,7 @@ async def run() -> None:
     expiry_task = asyncio.create_task(expire_orders_loop(ctx), name="expire-orders")
     topup_expiry_task = asyncio.create_task(expire_topups_loop(ctx), name="expire-topups")
     stars_watch_task = asyncio.create_task(bot_stars_watch_loop(ctx), name="bot-stars-watch")
+    gift_sync_task = asyncio.create_task(gift_sync_loop(ctx), name="gift-sync")
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -210,6 +212,7 @@ async def run() -> None:
         await cancel_task(expiry_task)
         await cancel_task(topup_expiry_task)
         await cancel_task(stars_watch_task)
+        await cancel_task(gift_sync_task)
         await runner.cleanup()
         await dp.storage.close()
         await bot.session.close()

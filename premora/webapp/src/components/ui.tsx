@@ -214,6 +214,23 @@ export function Illustration({ kind, size = 72 }: { kind: IllustrationKind; size
   return <img className={s.illustration} src={ILLUSTRATIONS[kind]} width={size} height={size} alt="" />;
 }
 
+/** A product's own picture (Telegram gifts), falling back to the category illustration. */
+export function ProductArt({ image, kind, size = 72 }: { image?: string | null; kind: IllustrationKind; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  if (!image || failed) return <Illustration kind={kind} size={size} />;
+  return (
+    <img
+      className={s.illustration}
+      src={image}
+      width={size}
+      height={size}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 /* ---------- Field ---------- */
 export function Field({
   label,

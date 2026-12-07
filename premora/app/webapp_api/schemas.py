@@ -28,6 +28,10 @@ def me_json(user: User, settings: Settings, values: dict[str, Any], methods: lis
     }
 
 
+# Telegram gift pictures, proxied by the Mini App API (see routes.gift_image).
+GIFT_IMAGE_URL = "/api/app/gifts/{id}/image"
+
+
 def category_json(category: ProductCategory, products: list[Product]) -> dict[str, Any]:
     return {
         "slug": category.slug,
@@ -46,6 +50,9 @@ def category_json(category: ProductCategory, products: list[Product]) -> dict[st
                         "quantity": v.quantity,
                         "price": v.price,
                         "popular": bool((v.fulfillment_data or {}).get("popular", False)),
+                        "image": GIFT_IMAGE_URL.format(id=v.id)
+                        if (v.fulfillment_data or {}).get("thumb_file_id")
+                        else None,
                     }
                     for v in sorted(p.variants, key=lambda v: (v.sort_order, v.price, v.id))
                     if v.is_active and v.in_stock
