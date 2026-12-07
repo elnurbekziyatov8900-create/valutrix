@@ -10,7 +10,9 @@ from aiogram.types import CallbackQuery, Message
 from app.handlers.common import show
 from app.keyboards.admin import btn, cancel_kb, cb, home_row, rows
 from app.keyboards.callbacks import AdminCB
+from app.services.bot_stars_service import FUND_PRESETS, BotStarsService, fund_kb
 from app.services.container import Services
+from app.services.product_service import PREMIUM_GIFT_STAR_COST
 from app.states import AdminStates
 from app.utils.text import esc, mask_card, money, normalize_username, stars
 
@@ -46,6 +48,7 @@ async def _render(event: CallbackQuery | Message, services: Services, bot: Bot) 
         [btn(f"{'🟢' if values.get(k) else '🔴'} {v}", "settings", "toggle", extra=k)]
         for k, v in LABELS.items()
     ]
+    buttons.append([btn("⭐ Bot Stars balance", "settings", "stars")])
     buttons.append([btn("🎧 Set support contact", "settings", "support")])
     buttons.append([btn("💳 Top-up cards", "settings", "cards"), btn("↕️ Limits", "settings", "limits")])
     buttons.append([btn("🖼 Welcome banner", "settings", "banner")])
@@ -65,6 +68,37 @@ async def cb_toggle(callback: CallbackQuery, callback_data: AdminCB, services: S
         return
     await services.config.toggle(callback_data.extra, actor_id=callback.from_user.id)
     await _render(callback, services, bot)
+
+
+@router.callback_query(AdminCB.filter((F.section == "settings") & (F.action == "stars")))
+async def cb_stars(callback: CallbackQuery, services: Services) -> None:
+    balance = await BotStarsService(services.session, services.ctx).balance()
+    lines = ["⭐ <b>Bot Stars balance</b>", "━━━━━━━━━━━━━━━━━━"]
+    if balance is None:
+        lines.append("Balance: <b>unavailable</b> (Telegram did not answer)")
+    else:
+        lines.append(f"Balance: <b>{stars(balance)}</b>")
+        lines.append("Enough for Premium gifts:")
+        for months, cost in PREMIUM_GIFT_STAR_COST.items():
+            lines.append(f"• {months} months ({stars(cost)}): <b>{balance // cost}</b>")
+    auto = await services.config.get("auto_fulfillment")
+    lines.append(f"\n⚡ Automatic delivery: <b>{'ON' if auto else 'OFF'}</b>")
+    lines.append(
+        "\n<i>Pick an amount: the bot sends you a Stars invoice, and what you pay goes to the bot's own "
+        "balance. Orders waiting for Stars are delivered right after the payment.</i>"
+    )
+    await show(callback, "\n".join(lines), fund_kb())
+
+
+@router.callback_query(AdminCB.filter((F.section == "settings") & (F.action == "stars_pay")))
+async def cb_stars_pay(callback: CallbackQuery, callback_data: AdminCB, services: Services) -> None:
+    if callback_data.id not in FUND_PRESETS:
+        await callback.answer("Unknown amount", show_alert=True)
+        return
+    await BotStarsService(services.session, services.ctx).send_fund_invoice(
+        callback.from_user.id, callback_data.id
+    )
+    await callback.answer("Invoice sent — pay it below.")
 
 
 @router.callback_query(AdminCB.filter((F.section == "settings") & (F.action == "support")))
