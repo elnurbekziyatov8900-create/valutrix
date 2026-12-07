@@ -286,6 +286,12 @@ TEST_DATABASE_URL=postgresql://user:pass@localhost/premora_test pytest
 ruff check app tests integrations && mypy
 ```
 
+The Mini App has its own unit tests (Vitest), run from `webapp/`:
+
+```bash
+npm test
+```
+
 The tests cover:
 - registration and language choice; referral parsing and first-touch attribution;
 - campaigns, unknown or disabled sources, and partner API keys;
