@@ -2,16 +2,21 @@
 
 Money reaches the wallet only through :meth:`TopupService.credit`, which locks the payment row,
 moves it PENDING → SUCCEEDED exactly once and writes the ledger entry. Every provider (admin review
-of a card transfer, Payme, Click) ends in that one method.
+of a card transfer or a Click QR payment, Payme, Click) ends in that one method.
+
+Card transfers and Click QR payments reach us with no machine-readable reference, so the customer
+uploads the receipt and an admin checks the bank or Click Business before crediting. To make that
+check reliable, every open Click QR top-up has its own amount, and a receipt image is accepted once.
 """
 
 from __future__ import annotations
 
+import hashlib
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from aiogram.types import BufferedInputFile
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, text
 
 from app.config import SHOP_CURRENCY
 from app.database.models import (
@@ -26,7 +31,7 @@ from app.database.models import (
 from app.database.repositories import UserRepository
 from app.i18n import Translator
 from app.logger import get_logger
-from app.payments import CardTransferProvider, TopupInstructions, TopupProvider
+from app.payments import CardTransferProvider, ClickQrProvider, TopupInstructions, TopupProvider
 from app.payments.click import ClickProvider
 from app.payments.payme import PaymeProvider
 from app.services.audit_service import AuditService
@@ -43,6 +48,11 @@ if TYPE_CHECKING:
 
 log = get_logger(__name__)
 REDIRECT_TTL = timedelta(hours=12)
+# Paid outside the bot and confirmed by an admin from the receipt.
+MANUAL_METHODS = frozenset({PaymentMethod.CARD_TRANSFER, PaymentMethod.CLICK_QR})
+# A Click QR top-up costs up to this many so'm more than asked, so that open amounts never repeat.
+UNIQUE_TAIL = 100
+_UNIQUE_AMOUNT_LOCK = 0x50524D4F  # pg_advisory_xact_lock key for picking Click QR amounts
 
 
 class TopupService:
@@ -65,6 +75,7 @@ class TopupService:
         settings = self.ctx.settings
         providers: list[TopupProvider] = [
             CardTransferProvider(),
+            ClickQrProvider(),
             PaymeProvider(settings),
             ClickProvider(settings),
         ]
@@ -95,14 +106,17 @@ class TopupService:
         if user is None:
             raise NotFoundError("user")
         now = utcnow()
-        if method is PaymentMethod.CARD_TRANSFER:
-            existing = await self._open_card_topup(user_id)
+        requested = amount
+        if method in MANUAL_METHODS:
+            existing = await self._open_manual_topup(user_id, method)
             if existing is not None:
                 await self.session.commit()
                 return existing, provider.instructions(existing, values)
             expires_at = now + timedelta(minutes=int(values["card_transfer_ttl_min"]))
         else:
             expires_at = now + REDIRECT_TTL
+        if method is PaymentMethod.CLICK_QR:
+            amount = await self._unique_amount(amount)
         payment = Payment(
             public_id=new_payment_public_id(),
             user_id=user_id,
@@ -112,7 +126,7 @@ class TopupService:
             amount=amount,
             currency=SHOP_CURRENCY,
             provider=provider.provider,
-            provider_data={},
+            provider_data={"requested": requested} if amount != requested else {},
             expires_at=expires_at,
         )
         self.session.add(payment)
@@ -120,13 +134,33 @@ class TopupService:
         log.info("topup.created", payment=payment.public_id, method=method.value, amount=amount)
         return payment, provider.instructions(payment, values)
 
-    async def _open_card_topup(self, user_id: int) -> Payment | None:
+    async def _unique_amount(self, amount: int) -> int:
+        """The smallest amount from ``amount`` up that no open Click QR top-up has.
+
+        Serialised with a transaction-level advisory lock so two customers never get the same amount;
+        the lock is released by the commit that stores the new top-up.
+        """
+        await self.session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _UNIQUE_AMOUNT_LOCK})
+        stmt = select(Payment.amount).where(
+            Payment.purpose == PaymentPurpose.WALLET_TOPUP,
+            Payment.method == PaymentMethod.CLICK_QR,
+            Payment.status == PaymentStatus.PENDING,
+            Payment.amount >= amount,
+            Payment.amount < amount + UNIQUE_TAIL,
+        )
+        taken = set((await self.session.execute(stmt)).scalars())
+        for candidate in range(amount, amount + UNIQUE_TAIL):
+            if candidate not in taken:
+                return candidate
+        raise ValidationError("busy", i18n_key="error.topup_busy")
+
+    async def _open_manual_topup(self, user_id: int, method: PaymentMethod) -> Payment | None:
         stmt = (
             select(Payment)
             .where(
                 Payment.user_id == user_id,
                 Payment.purpose == PaymentPurpose.WALLET_TOPUP,
-                Payment.method == PaymentMethod.CARD_TRANSFER,
+                Payment.method == method,
                 Payment.status == PaymentStatus.PENDING,
                 or_(Payment.expires_at > utcnow(), Payment.receipt_file_id.is_not(None)),
             )
@@ -156,6 +190,9 @@ class TopupService:
         """
         payment = await self.get_for_user(public_id, user_id, for_update=True)
         self._ensure_receipt_allowed(payment)
+        digest = hashlib.sha256(image).hexdigest()
+        if await self._receipt_used(digest, payment.id):
+            raise ValidationError("duplicate receipt", i18n_key="error.receipt_duplicate")
         user = await self.users.get(user_id)
         assert user is not None
         await self.session.commit()
@@ -165,14 +202,28 @@ class TopupService:
         if file_id is None:
             raise PremoraError("receipt not delivered", i18n_key="error.receipt_failed")
         payment = await self.get_for_user(public_id, user_id, for_update=True)
-        self._ensure_card_pending(payment)
+        self._ensure_manual_pending(payment)
         payment.receipt_file_id = file_id
+        payment.provider_data = {**payment.provider_data, "receipt_sha256": digest}
         await self.session.commit()
         log.info("topup.receipt", payment=payment.public_id)
         return payment
 
+    async def _receipt_used(self, digest: str, payment_id: int) -> bool:
+        """Whether this exact image was already sent for another top-up (one receipt, one credit)."""
+        stmt = (
+            select(Payment.id)
+            .where(
+                Payment.purpose == PaymentPurpose.WALLET_TOPUP,
+                Payment.id != payment_id,
+                Payment.provider_data["receipt_sha256"].astext == digest,
+            )
+            .limit(1)
+        )
+        return (await self.session.execute(stmt)).first() is not None
+
     def _ensure_receipt_allowed(self, payment: Payment) -> None:
-        self._ensure_card_pending(payment)
+        self._ensure_manual_pending(payment)
         if (
             payment.receipt_file_id is None
             and payment.expires_at is not None
@@ -190,8 +241,8 @@ class TopupService:
         return payment
 
     @staticmethod
-    def _ensure_card_pending(payment: Payment) -> None:
-        if payment.method is not PaymentMethod.CARD_TRANSFER or payment.status is not PaymentStatus.PENDING:
+    def _ensure_manual_pending(payment: Payment) -> None:
+        if payment.method not in MANUAL_METHODS or payment.status is not PaymentStatus.PENDING:
             raise ValidationError("state", i18n_key="error.topup_state")
 
     # --- money in --------------------------------------------------------------------------

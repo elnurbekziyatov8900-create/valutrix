@@ -245,6 +245,8 @@ TEXTS: dict[str, str] = {
     "error.topup_method": "Bu to'lov usuli hozir mavjud emas.",
     "error.topup_state": "Bu to'ldirishni endi o'zgartirib bo'lmaydi.",
     "error.receipt_failed": "Chekni jamoamizga yuborib bo'lmadi. Qayta urinib ko'ring.",
+    "error.receipt_duplicate": "Bu chek boshqa to'ldirish uchun allaqachon yuborilgan. Aynan shu to'lov chekini yuboring.",
+    "error.topup_busy": "Hozir shu summadagi to'ldirishlar juda ko'p. Biroz boshqacha summa kiriting.",
     "error.receipt_too_large": "Fayl juda katta (ko'pi bilan 10 MB).",
     "error.receipt_not_image": "Chekning rasmini yoki skrinshotini yuklang (JPG, PNG yoki WEBP).",
     "start.open_shop": "🛍 Do'konni ochish",

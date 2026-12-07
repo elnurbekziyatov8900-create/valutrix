@@ -40,6 +40,7 @@ class PaymentMethod(StrEnum):
     CARD_TRANSFER = "CARD_TRANSFER"  # card-to-card transfer confirmed by an admin
     PAYME = "PAYME"
     CLICK = "CLICK"
+    CLICK_QR = "CLICK_QR"  # paid to the shop's Click QR, confirmed by an admin
 
 
 class PaymentPurpose(StrEnum):

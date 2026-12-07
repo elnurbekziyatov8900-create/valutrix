@@ -52,15 +52,22 @@ class NotificationService:
 
     async def topup_for_review(self, payment: Payment, user: User, photo: BufferedInputFile) -> str | None:
         """Send a top-up receipt to every admin with review buttons; returns the stored file_id."""
+        from app.database.models import PaymentMethod
         from app.keyboards.admin import topup_review_kb
+        from app.payments import method_label
         from app.utils.text import esc, fmt_dt, money
 
         caption = (
             f"💳 <b>Top-up</b> <code>{payment.public_id}</code>\n"
             f"👤 {esc(user.display_name)} (<code>{user.user_id}</code>)\n"
-            f"💰 <b>{money(payment.amount)}</b> · {payment.method.value}\n"
+            f"💰 <b>{money(payment.amount)}</b> · {method_label(payment.method)}\n"
             f"⏱ {fmt_dt(payment.created_at)}"
         )
+        if payment.method is PaymentMethod.CLICK_QR:
+            caption += (
+                f"\n\n🔎 Find a payment of exactly <b>{money(payment.amount)}</b> in Click Business "
+                "(around this time) before approving."
+            )
         file_id: str | None = None
         for admin_id in self.admin_ids:
             try:

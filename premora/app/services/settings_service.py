@@ -18,6 +18,7 @@ DEFAULTS: dict[str, Any] = {
     "auto_fulfillment": False,
     "support_username": None,
     "topup_cards": [],  # [{"label": "Humo", "number": "9860…", "holder": "…"}]
+    "topup_click_qr": None,  # https://indoor.click.uz/pay?id=… (the shop's Click QR)
     "topup_min": 5_000,
     "topup_max": 10_000_000,
     "card_transfer_ttl_min": 120,

@@ -155,6 +155,77 @@ export default function TopupStatus({ route }: { route: Route }) {
     );
   }
 
+  const cancelButton = (
+    <Button
+      variant="ghost"
+      block
+      loading={busy === "cancel"}
+      disabled={busy === "upload"}
+      onClick={() => void run("cancel", () => cancelTopup(data.id))}
+    >
+      {t("topup.cancel")}
+    </Button>
+  );
+  const footer = (
+    <p className="muted" style={{ fontSize: 12, textAlign: "center" }}>
+      #{data.id} · {groupDigits(data.amount)} so'm
+    </p>
+  );
+
+  if (instructions?.kind === "click_qr") {
+    const amount = formatMoney(data.amount);
+    const steps = [
+      t("clickqr.step1"),
+      t("clickqr.step2", { amount }),
+      t("clickqr.step3"),
+      t("card.step3"),
+    ];
+    return (
+      <main className="page page--inner">
+        <div className="section">
+          <h1>{t("method.CLICK_QR")}</h1>
+          <div>
+            <Countdown until={instructions.expires_at ?? data.expires_at} onExpire={onExpire} />
+          </div>
+        </div>
+
+        <Card>
+          <ol className={s.steps}>
+            {steps.map((step, i) => (
+              <li key={step}>
+                <span className={s.stepNo}>{i + 1}</span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+        </Card>
+
+        <section className="section">
+          <Label>{t("card.amount")}</Label>
+          <CopyField display={amount} value={String(data.amount)} label={t("card.amount")} />
+          <div className="muted" style={{ fontSize: 13 }}>
+            {t("clickqr.exact")}
+          </div>
+        </section>
+
+        <div className={s.actions}>
+          {instructions.url && (
+            <Button block icon={<ExternalLink size={18} aria-hidden />} onClick={() => openLink(instructions.url ?? "")}>
+              {t("clickqr.pay")}
+            </Button>
+          )}
+          <ReceiptPicker
+            variant="secondary"
+            busy={busy === "upload"}
+            onPick={(file) => void run("upload", () => uploadReceipt(data.id, file))}
+          />
+          {cancelButton}
+        </div>
+        {footer}
+      </main>
+    );
+  }
+
   return (
     <main className="page page--inner">
       <div className="section">
@@ -198,19 +269,9 @@ export default function TopupStatus({ route }: { route: Route }) {
 
       <div className={s.actions}>
         <ReceiptPicker busy={busy === "upload"} onPick={(file) => void run("upload", () => uploadReceipt(data.id, file))} />
-        <Button
-          variant="ghost"
-          block
-          loading={busy === "cancel"}
-          disabled={busy === "upload"}
-          onClick={() => void run("cancel", () => cancelTopup(data.id))}
-        >
-          {t("topup.cancel")}
-        </Button>
+        {cancelButton}
       </div>
-      <p className="muted" style={{ fontSize: 12, textAlign: "center" }}>
-        #{data.id} · {groupDigits(data.amount)} so'm
-      </p>
+      {footer}
     </main>
   );
 }

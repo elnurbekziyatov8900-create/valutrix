@@ -10,6 +10,7 @@ from aiogram.types import CallbackQuery, Message
 from app.handlers.common import show
 from app.keyboards.admin import btn, cancel_kb, cb, home_row, rows
 from app.keyboards.callbacks import AdminCB
+from app.payments.click_qr import click_qr_url
 from app.services.bot_stars_service import FUND_PRESETS, BotStarsService, fund_kb
 from app.services.container import Services
 from app.services.product_service import PREMIUM_GIFT_STAR_COST
@@ -38,6 +39,7 @@ async def _render(event: CallbackQuery | Message, services: Services, bot: Bot) 
     lines.append(f"🎧 Support contact: {('@' + esc(support)) if support else '—'}")
     lines.append(f"⭐ Bot Stars balance: <b>{balance}</b>")
     lines.append(f"💳 Top-up cards: <b>{len(values.get('topup_cards') or [])}</b>")
+    lines.append(f"🔳 Click QR: <b>{'ON' if click_qr_url(values.get('topup_click_qr')) else 'OFF'}</b>")
     lines.append(f"↕️ Top-up limits: {money(int(values['topup_min']))} – {money(int(values['topup_max']))}")
     lines.append(f"🖼 Welcome banner: {'custom' if values.get('welcome_banner') else 'default'}")
     lines.append(
@@ -50,7 +52,8 @@ async def _render(event: CallbackQuery | Message, services: Services, bot: Bot) 
     ]
     buttons.append([btn("⭐ Bot Stars balance", "settings", "stars")])
     buttons.append([btn("🎧 Set support contact", "settings", "support")])
-    buttons.append([btn("💳 Top-up cards", "settings", "cards"), btn("↕️ Limits", "settings", "limits")])
+    buttons.append([btn("💳 Top-up cards", "settings", "cards"), btn("🔳 Click QR", "settings", "clickqr")])
+    buttons.append([btn("↕️ Limits", "settings", "limits")])
     buttons.append([btn("🖼 Welcome banner", "settings", "banner")])
     await show(event, "\n".join(lines), rows(*buttons, home_row()))
 
@@ -201,6 +204,62 @@ async def cb_card_delete(callback: CallbackQuery, callback_data: AdminCB, servic
         cards.pop(index)
         await services.config.set("topup_cards", cards, actor_id=callback.from_user.id)
     await _render_cards(callback, services)
+
+
+# --- Click QR -------------------------------------------------------------------------------------
+async def _render_click_qr(event: CallbackQuery | Message, services: Services) -> None:
+    link = click_qr_url(await services.config.get("topup_click_qr"))
+    lines = [
+        "🔳 <b>Click QR</b>",
+        "Customers pay your Click QR in the Click app and upload the receipt; you find the payment "
+        "in Click Business and approve it. Each open top-up gets its own amount (e.g. 50 000, 50 001…) "
+        "so every payment matches one top-up.",
+        "",
+        f"Link: <code>{esc(link)}</code>" if link else "Not set — Click QR top-ups are switched off.",
+    ]
+    buttons = [[btn("✏️ Set link" if not link else "✏️ Change link", "settings", "clickqrset")]]
+    if link:
+        buttons.append([btn("🗑 Turn off", "settings", "clickqrdel")])
+    buttons.append([btn("⬅️ Settings", "settings")])
+    await show(event, "\n".join(lines), rows(*buttons))
+
+
+@router.callback_query(AdminCB.filter((F.section == "settings") & (F.action == "clickqr")))
+async def cb_click_qr(callback: CallbackQuery, state: FSMContext, services: Services) -> None:
+    await state.clear()
+    await _render_click_qr(callback, services)
+
+
+@router.callback_query(AdminCB.filter((F.section == "settings") & (F.action == "clickqrset")))
+async def cb_click_qr_set(callback: CallbackQuery, state: FSMContext) -> None:
+    await state.set_state(AdminStates.click_qr)
+    await show(
+        callback,
+        "🔳 Send the link from your Click QR (scan it with the phone camera), e.g.\n"
+        "<code>https://indoor.click.uz/pay?id=1234567&amp;t=0</code>\nor just the QR id.",
+        cancel_kb(cb("settings", "clickqr")),
+    )
+
+
+@router.message(AdminStates.click_qr, F.text)
+async def click_qr_input(message: Message, state: FSMContext, services: Services) -> None:
+    link = click_qr_url(message.text)
+    if link is None:
+        await message.answer(
+            "⚠️ That is not a Click QR link. It starts with <code>https://indoor.click.uz/pay?id=</code>.",
+            reply_markup=cancel_kb(cb("settings", "clickqr")),
+        )
+        return
+    assert message.from_user
+    await services.config.set("topup_click_qr", link, actor_id=message.from_user.id)
+    await state.clear()
+    await _render_click_qr(message, services)
+
+
+@router.callback_query(AdminCB.filter((F.section == "settings") & (F.action == "clickqrdel")))
+async def cb_click_qr_delete(callback: CallbackQuery, services: Services) -> None:
+    await services.config.set("topup_click_qr", None, actor_id=callback.from_user.id)
+    await _render_click_qr(callback, services)
 
 
 # --- limits & banner --------------------------------------------------------------------------------
