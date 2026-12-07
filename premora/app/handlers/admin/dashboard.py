@@ -9,7 +9,7 @@ from app.handlers.common import show
 from app.keyboards.admin import dashboard_kb
 from app.keyboards.callbacks import AdminCB
 from app.services.container import Services
-from app.utils.text import stars
+from app.utils.text import money
 
 router = Router(name="admin.dashboard")
 
@@ -20,7 +20,7 @@ async def _dashboard_text(services: Services) -> str:
         "👑 <b>PREMORA · Admin panel</b>\n"
         "━━━━━━━━━━━━━━━━━━\n"
         f"👥 Users: <b>{s.total_users}</b> (+{s.new_today} today)\n"
-        f"💰 Revenue: <b>{stars(s.revenue)}</b> · {s.paid_orders} paid orders\n"
+        f"💰 Revenue: <b>{money(s.revenue)}</b> · {s.paid_orders} paid orders\n"
         f"🛎 Need fulfillment: <b>{s.needs_fulfillment}</b>\n"
         f"⏳ Awaiting payment: <b>{s.pending_payment}</b>\n\n"
         "Choose a section:"

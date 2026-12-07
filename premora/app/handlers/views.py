@@ -18,7 +18,7 @@ from app.database.models import (
 from app.i18n import Translator
 from app.keyboards import user as kb
 from app.keyboards.callbacks import CategoryCB, NavCB
-from app.utils.text import esc, fmt_dt, stars, truncate
+from app.utils.text import esc, fmt_dt, money, truncate
 
 
 def delivery_label(t: Translator, method: DeliveryMethod, auto_enabled: bool) -> str:
@@ -36,7 +36,7 @@ def product_card(
         name=esc(product.name),
         description=esc(product.description) or "",
         delivery=delivery_label(t, product.delivery_method, auto_enabled),
-        min_price=stars(min(v.price for v in variants)),
+        min_price=money(min(v.price for v in variants)),
     )
     text += "\n\n" + t("catalog.choose_package")
     return truncate(text, 1000), kb.variants_kb(t, variants, back)
@@ -51,7 +51,7 @@ def variant_card(
         product=esc(product.name),
         variant=esc(variant.name),
         quantity=f"{variant.quantity:,}".replace(",", " "),
-        price=stars(variant.price),
+        price=money(variant.price),
         delivery=delivery_label(t, product.delivery_method, auto_enabled),
     )
     if variant.stock is not None and variant.stock <= 10:
@@ -74,8 +74,8 @@ def checkout_view(
         discount_line = t(
             "checkout.discount_line",
             code=esc(discount_code or ""),
-            discount=stars(order.discount_amount),
-            subtotal=stars(order.subtotal_amount),
+            discount=money(order.discount_amount),
+            subtotal=money(order.subtotal_amount),
         )
     text = t(
         "checkout.title",
@@ -85,7 +85,7 @@ def checkout_view(
         quantity=f"{item.quantity:,}".replace(",", " "),
         recipient=recipient_label(t, order, user),
         discount_line=discount_line,
-        total=stars(order.total_amount),
+        total=money(order.total_amount),
         minutes=expiry_minutes,
     )
     markup = kb.checkout_kb(t, order, balance=user.balance, allow_recipient_change=True)
@@ -94,7 +94,7 @@ def checkout_view(
 
 def order_details_view(t: Translator, order: Order, user: User) -> tuple[str, InlineKeyboardMarkup]:
     item = order.item
-    discount = f" (−{stars(order.discount_amount)})" if order.discount_amount else ""
+    discount = f" (−{money(order.discount_amount)})" if order.discount_amount else ""
     text = t(
         "order.details",
         order_id=order.public_id,
@@ -102,7 +102,7 @@ def order_details_view(t: Translator, order: Order, user: User) -> tuple[str, In
         variant=esc(item.variant_name),
         quantity=f"{item.quantity:,}".replace(",", " "),
         recipient=recipient_label(t, order, user),
-        total=stars(order.total_amount),
+        total=money(order.total_amount),
         discount=discount,
         method=t(f"method.{order.payment_method.value}")
         if order.payment_method and order.paid_at
@@ -128,7 +128,7 @@ def orders_list_view(
 
 def wallet_view(t: Translator, user: User) -> tuple[str, InlineKeyboardMarkup]:
     text = t(
-        "wallet.title", balance=stars(user.balance), orders=user.total_orders, spent=stars(user.total_spent)
+        "wallet.title", balance=money(user.balance), orders=user.total_orders, spent=money(user.total_spent)
     )
     return text, kb.wallet_kb(t)
 
@@ -140,7 +140,7 @@ def wallet_history_text(t: Translator, transactions: list[Transaction]) -> str:
     for tx in transactions:
         sign = "+" if tx.wallet_delta > 0 else ("−" if tx.wallet_delta < 0 else "")
         lines.append(
-            f"{t(f'tx.{tx.type.value}')} · <b>{sign}{stars(tx.amount)}</b>\n<i>{fmt_dt(tx.created_at)}</i>"
+            f"{t(f'tx.{tx.type.value}')} · <b>{sign}{money(tx.amount)}</b>\n<i>{fmt_dt(tx.created_at)}</i>"
         )
     return "\n".join(lines)
 

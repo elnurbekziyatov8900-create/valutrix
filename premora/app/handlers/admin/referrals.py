@@ -9,7 +9,7 @@ from app.keyboards.admin import btn, cancel_kb, cb, confirm_kb, home_row, rows
 from app.keyboards.callbacks import AdminCB
 from app.services.container import Services
 from app.states import AdminStates
-from app.utils.text import esc, stars
+from app.utils.text import esc, money
 
 router = Router(name="admin.referrals")
 
@@ -21,7 +21,7 @@ async def cb_refs(callback: CallbackQuery, state: FSMContext, services: Services
     lines = ["🔗 <b>Referral sources</b>", "<i>users · buyers · purchases · revenue · conversion</i>", ""]
     for s in stats:
         lines.append(
-            f"<b>{esc(s.code)}</b>: {s.users} · {s.buyers} · {s.purchases} · {stars(s.revenue)} · "
+            f"<b>{esc(s.code)}</b>: {s.users} · {s.buyers} · {s.purchases} · {money(s.revenue)} · "
             f"{s.conversion_rate:.1f}%" + (f" · ↩️ {s.revisits} revisits" if s.revisits else "")
         )
     sources = await services.referrals.list_sources()

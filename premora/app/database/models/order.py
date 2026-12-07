@@ -16,7 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.config import STARS_CURRENCY
+from app.config import SHOP_CURRENCY
 from app.database.models.base import Base, TimestampMixin, enum_col
 from app.database.models.enums import DeliveryMethod, OrderStatus, PaymentMethod
 
@@ -41,7 +41,7 @@ class Order(TimestampMixin, Base):
         enum_col(OrderStatus), default=OrderStatus.PENDING, server_default=OrderStatus.PENDING.value
     )
     payment_method: Mapped[PaymentMethod | None] = mapped_column(enum_col(PaymentMethod))
-    currency: Mapped[str] = mapped_column(String(8), default=STARS_CURRENCY, server_default=STARS_CURRENCY)
+    currency: Mapped[str] = mapped_column(String(8), default=SHOP_CURRENCY, server_default=SHOP_CURRENCY)
     subtotal_amount: Mapped[int] = mapped_column(BigInteger)
     discount_amount: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     total_amount: Mapped[int] = mapped_column(BigInteger)

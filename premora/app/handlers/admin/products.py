@@ -15,7 +15,7 @@ from app.services.container import Services
 from app.services.errors import ValidationError
 from app.services.product_service import TelegramGiftInfo
 from app.states import AdminStates
-from app.utils.text import esc, stars, truncate
+from app.utils.text import esc, money, truncate
 
 router = Router(name="admin.products")
 
@@ -44,7 +44,7 @@ def _product_text(p: Product) -> str:
     for v in p.variants:
         stock = "∞" if v.stock is None else str(v.stock)
         lines.append(
-            f"{_onoff(v.is_active)} {esc(v.name)} · qty {v.quantity} · {stars(v.price)} · stock {stock}"
+            f"{_onoff(v.is_active)} {esc(v.name)} · qty {v.quantity} · {money(v.price)} · stock {stock}"
         )
     if not p.variants:
         lines.append("— none yet —")
@@ -53,7 +53,7 @@ def _product_text(p: Product) -> str:
 
 def _product_kb(p: Product):  # type: ignore[no-untyped-def]
     variant_buttons = [
-        [btn(truncate(f"{_onoff(v.is_active)} {v.name} · {stars(v.price)}", 60), "products", "var", v.id)]
+        [btn(truncate(f"{_onoff(v.is_active)} {v.name} · {money(v.price)}", 60), "products", "var", v.id)]
         for v in p.variants
     ]
     return rows(
@@ -80,7 +80,7 @@ def _variant_text(v: ProductVariant) -> str:
         f"📦 <b>{esc(v.name)}</b> {_onoff(v.is_active)}\n"
         f"🛍 Product: {esc(v.product.name)}\n"
         f"🔢 Quantity: {v.quantity}\n"
-        f"💰 Price: {stars(v.price)}\n"
+        f"💰 Price: {money(v.price)}\n"
         f"📊 Stock: {stock}\n"
         f"⚙️ Delivery data: <code>{esc(v.fulfillment_data or {})}</code>"
     )

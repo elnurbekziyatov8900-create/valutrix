@@ -10,7 +10,7 @@ from app.keyboards.admin import btn, cancel_kb, cb, home_row, rows
 from app.keyboards.callbacks import AdminCB
 from app.services.container import Services
 from app.states import AdminStates
-from app.utils.text import esc, fmt_dt, stars, truncate
+from app.utils.text import esc, fmt_dt, money, truncate
 
 router = Router(name="admin.users")
 
@@ -25,8 +25,8 @@ def profile_text(u: User, source: str) -> str:
         f"🔗 Source: {esc(source)}\n"
         f"🗓 First seen: {fmt_dt(u.first_seen_at)}\n"
         f"🕒 Last seen: {fmt_dt(u.last_seen_at)}\n"
-        f"📦 Orders: {u.total_orders} · 💰 Spent: {stars(u.total_spent)}\n"
-        f"👛 Wallet: {stars(u.balance)}\n"
+        f"📦 Orders: {u.total_orders} · 💰 Spent: {money(u.total_spent)}\n"
+        f"👛 Wallet: {money(u.balance)}\n"
         f"⛔ Blocked: {'yes' if u.is_blocked else 'no'}"
     )
 
@@ -107,7 +107,7 @@ async def cb_user_orders(callback: CallbackQuery, callback_data: AdminCB, servic
         [
             btn(
                 truncate(
-                    f"{o.public_id} · {o.status.value} · {o.item.variant_name} · {stars(o.total_amount)}", 60
+                    f"{o.public_id} · {o.status.value} · {o.item.variant_name} · {money(o.total_amount)}", 60
                 ),
                 "orders",
                 "view",

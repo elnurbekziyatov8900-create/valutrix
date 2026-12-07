@@ -11,13 +11,13 @@ from app.keyboards.callbacks import AdminCB
 from app.services.container import Services
 from app.services.errors import ValidationError
 from app.states import AdminStates
-from app.utils.text import esc, fmt_dt, stars
+from app.utils.text import esc, fmt_dt, money
 
 router = Router(name="admin.discounts")
 
 
 def _label(d: DiscountCode) -> str:
-    value = f"{d.value}%" if d.discount_type is DiscountType.PERCENT else stars(d.value)
+    value = f"{d.value}%" if d.discount_type is DiscountType.PERCENT else money(d.value)
     uses = f"{d.used_count}/{d.max_uses}" if d.max_uses else f"{d.used_count}/∞"
     return f"{'🟢' if d.is_active else '🔴'} {d.code} · −{value} · {uses}"
 
@@ -36,7 +36,7 @@ async def cb_view(callback: CallbackQuery, callback_data: AdminCB, services: Ser
     d = await services.discounts.get(callback_data.id)
     text = (
         f"🎟 <b>{esc(d.code)}</b>\n{_label(d)}\n"
-        f"Per-user limit: {d.per_user_limit} · Min order: {stars(d.min_order_amount)}\n"
+        f"Per-user limit: {d.per_user_limit} · Min order: {money(d.min_order_amount)}\n"
         f"Valid until: {fmt_dt(d.valid_until)}"
     )
     await show(

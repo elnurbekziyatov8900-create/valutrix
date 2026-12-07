@@ -11,7 +11,7 @@ from app.keyboards.admin import order_admin_kb
 from app.keyboards.user import order_notice_kb
 from app.services.fulfillment_service import FulfillmentService
 from app.services.notification_service import NotificationService
-from app.utils.text import esc, stars
+from app.utils.text import esc, money
 
 
 class CheckoutService:
@@ -28,7 +28,7 @@ class CheckoutService:
     async def after_order_paid(self, order: Order, user: User, *, auto_enabled: bool) -> None:
         t = Translator(user.language_code)
         await self.notifier.to_user(
-            user.user_id, t("payment.order_paid", order_id=order.public_id, amount=stars(order.total_amount))
+            user.user_id, t("payment.order_paid", order_id=order.public_id, amount=money(order.total_amount))
         )
         await self.run_fulfillment(order, user, auto_enabled=auto_enabled)
 
@@ -49,7 +49,7 @@ class CheckoutService:
         )
         summary = (
             f"🆔 <code>{order.public_id}</code> · {esc(item.product_name)} — {esc(item.variant_name)}\n"
-            f"💰 {stars(order.total_amount)} · 👤 {esc(user.display_name)} (<code>{user.user_id}</code>)\n"
+            f"💰 {money(order.total_amount)} · 👤 {esc(user.display_name)} (<code>{user.user_id}</code>)\n"
             f"🎯 Recipient: {esc(recipient)}"
         )
         if result.status is FulfillmentStatus.DELIVERED:

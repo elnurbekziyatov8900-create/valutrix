@@ -20,7 +20,7 @@ from collections.abc import Awaitable, Callable
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bootstrap import ensure_reference_data
-from app.config import get_settings
+from app.config import SHOP_CURRENCY, get_settings
 from app.database.models import DeliveryMethod
 from app.database.repositories import CatalogRepository
 from app.database.session import create_engine, create_session_factory
@@ -54,13 +54,19 @@ async def _seed(session: AsyncSession, demo: bool) -> None:
     print("Seed complete.")
 
 
+# demo — review before selling (so'm).
+DEMO_PREMIUM_PRICES = {3: 239_000, 6: 319_000, 12: 549_000}
+DEMO_STARS_PRICES = {50: 13_000, 100: 25_000, 250: 62_000, 500: 122_000, 1000: 240_000}
+
+
 async def _seed_demo_products(session: AsyncSession) -> None:
     catalog = CatalogRepository(session)
     products = ProductService(session)
     premium = await catalog.get_category_by_slug("premium")
     stars = await catalog.get_category_by_slug("stars")
     assert premium is not None and stars is not None
-    if await catalog.list_products(premium.id, only_available=False):
+    existing = await catalog.list_products(premium.id, only_available=False)
+    if any(p.currency == SHOP_CURRENCY for p in existing):
         print("Demo products already exist — skipped.")
         return
 
@@ -71,14 +77,14 @@ async def _seed_demo_products(session: AsyncSession) -> None:
         delivery_method=DeliveryMethod.TELEGRAM_PREMIUM_GIFT,
         actor_id=SYSTEM_ACTOR,
     )
-    # Price = what the bot pays Telegram + ~15% margin. Adjust in /admin → Products.
-    for months, cost in PREMIUM_GIFT_STAR_COST.items():
+    # demo — review before selling. Prices in so'm; adjust in /admin → Products.
+    for months in PREMIUM_GIFT_STAR_COST:
         await products.add_variant(
             product.id,
             name=f"{months} months",
             quantity=months,
-            price=round(cost * 1.15),
-            fulfillment_data={"month_count": months},
+            price=DEMO_PREMIUM_PRICES[months],
+            fulfillment_data={"month_count": months, "popular": months == 3},
             actor_id=SYSTEM_ACTOR,
         )
     print("+ demo product Telegram Premium (3/6/12 months)")
@@ -90,18 +96,17 @@ async def _seed_demo_products(session: AsyncSession) -> None:
         delivery_method=DeliveryMethod.MANUAL,
         actor_id=SYSTEM_ACTOR,
     )
-    for amount in (50, 100, 250, 500, 1000):
+    # demo — review before selling. Delivered manually (Fragment) by the operator.
+    for amount, price in DEMO_STARS_PRICES.items():
         await products.add_variant(
             stars_product.id,
             name=f"{amount} Stars",
             quantity=amount,
-            price=round(amount * 1.2),
-            fulfillment_data=None,
+            price=price,
+            fulfillment_data={"popular": amount == 100},
             actor_id=SYSTEM_ACTOR,
         )
-    # Manual Stars delivery costs the operator real money: keep hidden until prices are reviewed.
-    await products.toggle_product(stars_product.id, actor_id=SYSTEM_ACTOR)
-    print("+ demo product Telegram Stars (hidden — review prices, then enable in /admin)")
+    print("+ demo product Telegram Stars (50–1000, so'm prices — review in /admin)")
 
 
 async def _source(session: AsyncSession, code: str, name: str, bot: str | None) -> None:

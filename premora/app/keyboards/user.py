@@ -19,7 +19,7 @@ from app.keyboards.callbacks import (
     VariantCB,
     WalletCB,
 )
-from app.utils.text import stars, truncate
+from app.utils.text import money, truncate
 
 MENU_KEYS = (
     "menu.premium",
@@ -68,7 +68,7 @@ def products_kb(t: Translator, products: list[Product], back: str | None) -> Inl
     builder = InlineKeyboardBuilder()
     for product in products:
         prices = [v.price for v in product.variants if v.is_active]
-        label = product.name + (f" · {stars(min(prices))}+" if prices else "")
+        label = product.name + (f" · {money(min(prices))}+" if prices else "")
         builder.button(text=truncate(label, 60), callback_data=ProductCB(product_id=product.id))
     builder.adjust(1)
     builder.row(*nav_row(t, back))
@@ -80,7 +80,7 @@ def variants_kb(t: Translator, variants: list[ProductVariant], back: str | None)
     for variant in variants:
         sold_out = "" if variant.in_stock else " · ✖"
         builder.button(
-            text=truncate(f"{variant.name} — {stars(variant.price)}{sold_out}", 60),
+            text=truncate(f"{variant.name} — {money(variant.price)}{sold_out}", 60),
             callback_data=VariantCB(variant_id=variant.id),
         )
     builder.adjust(1 if len(variants) <= 4 else 2)
@@ -102,14 +102,14 @@ def checkout_kb(
     builder = InlineKeyboardBuilder()
     builder.row(
         InlineKeyboardButton(
-            text=t("btn.pay_stars", amount=stars(order.total_amount)),
+            text=t("btn.pay_stars", amount=money(order.total_amount)),
             callback_data=OrderCB(action="stars", order_id=oid).pack(),
         )
     )
     if balance >= order.total_amount:
         builder.row(
             InlineKeyboardButton(
-                text=t("btn.pay_wallet", balance=stars(balance)),
+                text=t("btn.pay_wallet", balance=money(balance)),
                 callback_data=OrderCB(action="wallet", order_id=oid).pack(),
             )
         )
@@ -174,7 +174,7 @@ def orders_list_kb(
             InlineKeyboardButton(
                 text=truncate(
                     f"{status_emoji} {order.public_id} · {order.item.variant_name} · "
-                    f"{stars(order.total_amount)}",
+                    f"{money(order.total_amount)}",
                     60,
                 ),
                 callback_data=OrderCB(action="view", order_id=order.public_id).pack(),
@@ -247,7 +247,7 @@ def wallet_kb(t: Translator) -> InlineKeyboardMarkup:
 def topup_kb(t: Translator, options: list[int]) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     for amount in options:
-        builder.button(text=stars(amount), callback_data=WalletCB(action="amount", amount=amount))
+        builder.button(text=money(amount), callback_data=WalletCB(action="amount", amount=amount))
     builder.adjust(3)
     builder.row(*nav_row(t, WalletCB(action="home").pack()))
     return builder.as_markup()
@@ -270,7 +270,7 @@ def support_orders_kb(t: Translator, orders: list[Order], *, payment: bool) -> I
     builder = InlineKeyboardBuilder()
     for order in orders:
         builder.button(
-            text=truncate(f"{order.public_id} · {order.item.variant_name} · {stars(order.total_amount)}", 60),
+            text=truncate(f"{order.public_id} · {order.item.variant_name} · {money(order.total_amount)}", 60),
             callback_data=SupportCB(action="order", order_id=order.public_id, payment=payment),
         )
     builder.button(text=t("btn.no_order"), callback_data=SupportCB(action="general", payment=payment))

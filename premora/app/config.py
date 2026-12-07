@@ -9,6 +9,7 @@ from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 STARS_CURRENCY = "XTR"
+SHOP_CURRENCY = "UZS"  # wallet, prices and orders are whole so'm
 SUPPORTED_LANGUAGES = ("en", "uz", "ru")
 
 
@@ -63,6 +64,20 @@ class Settings(BaseSettings):
     webhook_path: str = "/telegram/webhook"
     webhook_secret: SecretStr | None = None
     partner_api_enabled: bool = True
+
+    # --- Mini App -----------------------------------------------------------
+    webapp_url: str | None = None
+    webapp_dist_dir: str = "webapp/dist"
+    init_data_max_age_seconds: int = Field(default=86_400, ge=60)
+
+    # --- Top-up providers (enabled only when configured) ----------------------
+    payme_merchant_id: str | None = None
+    payme_key: SecretStr | None = None
+    payme_test_mode: bool = False
+    click_service_id: int | None = None
+    click_merchant_id: int | None = None
+    click_secret_key: SecretStr | None = None
+    click_merchant_user_id: int | None = None
 
     # --- Business rules ---------------------------------------------------
     default_language: Literal["en", "uz", "ru"] = "en"

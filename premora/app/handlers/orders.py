@@ -17,7 +17,7 @@ from app.services.container import Services
 from app.services.errors import NotFoundError
 from app.services.order_service import OrderGroup
 from app.states import CheckoutStates
-from app.utils.text import stars
+from app.utils.text import money
 
 router = Router(name="orders")
 router.message.filter(F.chat.type == "private")
@@ -114,7 +114,7 @@ async def promo_input(
         raise NotFoundError("order")
     order = await services.orders.apply_discount(order_id, user.user_id, (message.text or "")[:32])
     await state.clear()
-    await message.answer(t("checkout.promo_applied", discount=stars(order.discount_amount)))
+    await message.answer(t("checkout.promo_applied", discount=money(order.discount_amount)))
     await render_checkout(message, services, order, user, t)
 
 

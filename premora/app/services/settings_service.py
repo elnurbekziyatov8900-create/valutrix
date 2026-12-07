@@ -17,6 +17,11 @@ DEFAULTS: dict[str, Any] = {
     "sales_enabled": True,
     "auto_fulfillment": False,
     "support_username": None,
+    "topup_cards": [],  # [{"label": "Humo", "number": "9860…", "holder": "…"}]
+    "topup_min": 5_000,
+    "topup_max": 10_000_000,
+    "card_transfer_ttl_min": 120,
+    "welcome_banner": None,  # Telegram file_id of the /start photo
 }
 BOOL_KEYS = ("maintenance_mode", "sales_enabled", "auto_fulfillment")
 

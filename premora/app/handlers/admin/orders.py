@@ -12,7 +12,7 @@ from app.keyboards.callbacks import AdminCB
 from app.keyboards.user import order_notice_kb
 from app.services.container import Services
 from app.states import AdminStates
-from app.utils.text import esc, fmt_dt, stars, truncate
+from app.utils.text import esc, fmt_dt, money, truncate
 
 router = Router(name="admin.orders")
 
@@ -39,9 +39,9 @@ async def order_card(services: Services, order: Order) -> str:
         f"👤 Buyer: {esc(user.display_name)} (<code>{user.user_id}</code>)",
         f"🎯 Recipient: {esc('@' + order.recipient_username if order.recipient_username else '—')}"
         f" (id {order.recipient_user_id or '—'})",
-        f"💰 Total: {stars(order.total_amount)}"
+        f"💰 Total: {money(order.total_amount)}"
         + (
-            f" (subtotal {stars(order.subtotal_amount)}, −{stars(order.discount_amount)})"
+            f" (subtotal {money(order.subtotal_amount)}, −{money(order.discount_amount)})"
             if order.discount_amount
             else ""
         ),
@@ -90,7 +90,7 @@ async def cb_list(callback: CallbackQuery, callback_data: AdminCB, services: Ser
         [
             btn(
                 truncate(
-                    f"{o.public_id} · {o.status.value} · {o.item.variant_name} · {stars(o.total_amount)}", 60
+                    f"{o.public_id} · {o.status.value} · {o.item.variant_name} · {money(o.total_amount)}", 60
                 ),
                 "orders",
                 "view",
@@ -127,7 +127,7 @@ async def order_search(message: Message, state: FSMContext, services: Services) 
         buttons = [
             [
                 btn(
-                    truncate(f"{o.public_id} · {o.status.value} · {stars(o.total_amount)}", 60),
+                    truncate(f"{o.public_id} · {o.status.value} · {money(o.total_amount)}", 60),
                     "orders",
                     "view",
                     o.id,
@@ -225,7 +225,7 @@ async def cb_refund(callback: CallbackQuery, callback_data: AdminCB, services: S
     if order is None:
         return
     text = (
-        f"💸 Refund <b>{stars(order.total_amount)}</b> for order <code>{order.public_id}</code>?\n\n"
+        f"💸 Refund <b>{money(order.total_amount)}</b> for order <code>{order.public_id}</code>?\n\n"
         "Telegram Stars payments are returned to the customer's Stars balance; wallet payments go back "
         "to their PREMORA wallet. This cannot be undone."
     )
@@ -244,7 +244,7 @@ async def cb_refund_yes(callback: CallbackQuery, callback_data: AdminCB, service
     if order is None:
         return
     order = await services.payments.refund_order(order.public_id, actor_id=callback.from_user.id)
-    await _notify_customer(services, order, "order.refunded_notice", amount=stars(order.total_amount))
+    await _notify_customer(services, order, "order.refunded_notice", amount=money(order.total_amount))
     await callback.answer("↩️ Refunded.", show_alert=True)
     await _view(callback, services, order.id)
 

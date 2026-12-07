@@ -15,7 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.config import STARS_CURRENCY
+from app.config import SHOP_CURRENCY
 from app.database.models.base import Base, TimestampMixin, enum_col
 from app.database.models.enums import DeliveryMethod
 
@@ -44,7 +44,7 @@ class Product(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(128))
     description: Mapped[str] = mapped_column(Text, default="", server_default="")
     image_file_id: Mapped[str | None] = mapped_column(String(256))
-    currency: Mapped[str] = mapped_column(String(8), default=STARS_CURRENCY, server_default=STARS_CURRENCY)
+    currency: Mapped[str] = mapped_column(String(8), default=SHOP_CURRENCY, server_default=SHOP_CURRENCY)
     delivery_method: Mapped[DeliveryMethod] = mapped_column(
         enum_col(DeliveryMethod), default=DeliveryMethod.MANUAL, server_default=DeliveryMethod.MANUAL.value
     )
@@ -81,7 +81,7 @@ class ProductVariant(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(64))
     quantity: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     price: Mapped[int] = mapped_column(BigInteger)
-    currency: Mapped[str] = mapped_column(String(8), default=STARS_CURRENCY, server_default=STARS_CURRENCY)
+    currency: Mapped[str] = mapped_column(String(8), default=SHOP_CURRENCY, server_default=SHOP_CURRENCY)
     stock: Mapped[int | None] = mapped_column(Integer)  # None = unlimited
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")

@@ -10,7 +10,7 @@ from app.keyboards.admin import btn, cancel_kb, cb, home_row, rows
 from app.keyboards.callbacks import AdminCB
 from app.services.container import Services
 from app.states import AdminStates
-from app.utils.text import esc, normalize_username, stars
+from app.utils.text import esc, money, normalize_username
 
 router = Router(name="admin.settings")
 
@@ -24,7 +24,7 @@ LABELS = {
 async def _render(event: CallbackQuery | Message, services: Services, bot: Bot) -> None:
     values = await services.config.all()
     try:
-        balance = stars(int((await bot.get_my_star_balance()).amount))
+        balance = money(int((await bot.get_my_star_balance()).amount))
     except TelegramAPIError:
         balance = "unavailable"
     lines = ["⚙️ <b>Settings</b>", "━━━━━━━━━━━━━━━━━━"]

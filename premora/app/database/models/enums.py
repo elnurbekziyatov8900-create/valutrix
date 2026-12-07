@@ -35,8 +35,11 @@ REVENUE_ORDER_STATUSES = frozenset(
 
 
 class PaymentMethod(StrEnum):
-    TELEGRAM_STARS = "TELEGRAM_STARS"
+    TELEGRAM_STARS = "TELEGRAM_STARS"  # legacy Stars invoices (refunds only)
     WALLET = "WALLET"
+    CARD_TRANSFER = "CARD_TRANSFER"  # card-to-card transfer confirmed by an admin
+    PAYME = "PAYME"
+    CLICK = "CLICK"
 
 
 class PaymentPurpose(StrEnum):
@@ -53,7 +56,7 @@ class PaymentStatus(StrEnum):
 
 
 class TransactionType(StrEnum):
-    TOPUP = "TOPUP"  # Stars paid into the wallet
+    TOPUP = "TOPUP"  # money paid into the wallet
     PURCHASE = "PURCHASE"  # order paid from the wallet
     STARS_PAYMENT = "STARS_PAYMENT"  # order paid directly with a Stars invoice
     REFUND = "REFUND"  # money returned (to Stars or wallet)

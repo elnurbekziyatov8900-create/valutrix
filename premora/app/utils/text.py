@@ -21,6 +21,11 @@ def stars(amount: int) -> str:
     return f"{amount:,}".replace(",", " ") + " ⭐"
 
 
+def money(amount: int) -> str:
+    """Shop amounts are whole so'm: ``10 250 so'm``."""
+    return f"{amount:,}".replace(",", " ") + " so'm"
+
+
 def fmt_dt(value: datetime | None) -> str:
     if value is None:
         return "—"
