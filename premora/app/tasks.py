@@ -36,6 +36,21 @@ async def expire_orders_loop(ctx: AppContext, interval: float = 60.0) -> None:
         await asyncio.sleep(interval)
 
 
+async def bot_stars_watch_loop(ctx: AppContext, interval: float = 600.0) -> None:
+    """Warn admins when the bot's Stars balance runs low; deliver orders that waited for Stars."""
+    from app.services.bot_stars_service import BotStarsWatch
+
+    watch = BotStarsWatch()
+    while True:
+        try:
+            await watch.check(ctx)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("bot_stars.watch_failed")
+        await asyncio.sleep(interval)
+
+
 async def expire_topups_loop(ctx: AppContext, interval: float = 60.0) -> None:
     """Cancel unpaid top-ups past their deadline (receipts under review are kept)."""
     while True:

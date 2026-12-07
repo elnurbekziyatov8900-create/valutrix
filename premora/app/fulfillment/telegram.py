@@ -19,6 +19,8 @@ from app.services.product_service import PREMIUM_GIFT_STAR_COST
 
 log = get_logger(__name__)
 GIFT_TEXT = "Thank you for choosing PREMORA 👑"
+# Orders that fail with this detail wait for the balance to be topped up (see BotStarsService).
+LOW_BALANCE_PREFIX = "Bot Stars balance too low"
 
 
 async def _bot_star_balance(bot: Bot) -> int | None:
@@ -43,9 +45,7 @@ class TelegramPremiumGiftProvider:
             return FulfillmentResult(FulfillmentStatus.FAILED, "Invalid premium configuration or recipient")
         balance = await _bot_star_balance(self.bot)
         if balance is not None and balance < cost:
-            return FulfillmentResult(
-                FulfillmentStatus.FAILED, f"Bot Stars balance too low ({balance} < {cost})"
-            )
+            return FulfillmentResult(FulfillmentStatus.FAILED, f"{LOW_BALANCE_PREFIX} ({balance} < {cost})")
         try:
             ok = await self.bot.gift_premium_subscription(
                 user_id=order.recipient_user_id, month_count=months, star_count=cost, text=GIFT_TEXT
@@ -71,9 +71,7 @@ class TelegramGiftProvider:
         cost = int(item.fulfillment_data.get("star_count", 0))
         balance = await _bot_star_balance(self.bot)
         if cost and balance is not None and balance < cost:
-            return FulfillmentResult(
-                FulfillmentStatus.FAILED, f"Bot Stars balance too low ({balance} < {cost})"
-            )
+            return FulfillmentResult(FulfillmentStatus.FAILED, f"{LOW_BALANCE_PREFIX} ({balance} < {cost})")
         try:
             ok = await self.bot.send_gift(gift_id=gift_id, user_id=order.recipient_user_id, text=GIFT_TEXT)
         except TelegramAPIError as exc:

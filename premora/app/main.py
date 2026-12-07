@@ -33,7 +33,7 @@ from app.config import Settings, get_settings
 from app.database.session import create_engine, create_session_factory
 from app.fulfillment import FulfillmentRegistry
 from app.fulfillment.telegram import TelegramGiftProvider, TelegramPremiumGiftProvider
-from app.handlers import errors, navigation, stars_legacy, start, support
+from app.handlers import bot_stars, errors, navigation, stars_legacy, start, support
 from app.handlers.admin import build_admin_router
 from app.logger import configure_logging, get_logger
 from app.middlewares import DatabaseMiddleware, ThrottlingMiddleware, UserContextMiddleware
@@ -41,7 +41,7 @@ from app.services.container import AppContext
 from app.services.notification_service import NotificationService
 from app.services.settings_service import SettingsCache
 from app.services.telegram_gateway import TelegramStarsGateway
-from app.tasks import cancel_task, expire_orders_loop, expire_topups_loop
+from app.tasks import bot_stars_watch_loop, cancel_task, expire_orders_loop, expire_topups_loop
 from app.web.server import build_web_app
 
 log = get_logger(__name__)
@@ -83,7 +83,7 @@ def build_dispatcher(ctx: AppContext, storage: BaseStorage) -> Dispatcher:
         observer.outer_middleware(user_context)
 
     dp.include_router(errors.router)
-    dp.include_routers(start.router, navigation.router, support.router, stars_legacy.router)
+    dp.include_routers(start.router, navigation.router, support.router, stars_legacy.router, bot_stars.router)
     dp.include_router(build_admin_router())
     dp.include_router(errors.fallback_router)  # must stay last
     return dp
@@ -177,6 +177,7 @@ async def run() -> None:
 
     expiry_task = asyncio.create_task(expire_orders_loop(ctx), name="expire-orders")
     topup_expiry_task = asyncio.create_task(expire_topups_loop(ctx), name="expire-topups")
+    stars_watch_task = asyncio.create_task(bot_stars_watch_loop(ctx), name="bot-stars-watch")
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -208,6 +209,7 @@ async def run() -> None:
         log.info("premora.stopping")
         await cancel_task(expiry_task)
         await cancel_task(topup_expiry_task)
+        await cancel_task(stars_watch_task)
         await runner.cleanup()
         await dp.storage.close()
         await bot.session.close()

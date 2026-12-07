@@ -220,6 +220,18 @@ goes to the manual queue. An order becomes `DELIVERED` only after the Telegram A
 or an admin marks it, so no delivery is ever faked. Failed deliveries move to `FAILED` with the reason,
 and can be retried or refunded.
 
+**Keeping the bot's Stars balance funded.** Premium and gift delivery spend the bot's own Stars.
+- **Funding:** `/admin → ⚙️ Settings → ⭐ Bot Stars balance` shows the balance and how many 3/6/12-month gifts
+  it covers. Pick an amount: the bot sends you a Stars invoice, and what you pay goes to the bot's balance.
+  This invoice is the only Stars payment the bot accepts.
+- **Waiting orders:** an order that failed only because the balance was too low waits. It is delivered
+  automatically right after a funding payment, or by the 10-minute background check once the balance
+  covers it. The customer is never told it failed.
+- **Low-balance alert:** while automatic delivery is ON, admins get one alert each time the balance drops
+  below 2 500 ⭐ (one 12-month gift).
+- **Gift recipients:** Premium can be gifted automatically only to a Telegram user whose id the bot knows
+  (the buyer, or a recipient who has used the bot). Gifts to other usernames go to the manual queue.
+
 ## Admin panel
 
 Send `/admin` from an account listed in `ADMIN_USER_IDS`. Access is checked on every update. The
