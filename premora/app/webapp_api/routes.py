@@ -7,7 +7,7 @@ from typing import Any
 from aiogram.exceptions import TelegramAPIError
 from aiohttp import BodyPartReader, web
 
-from app.config import SUPPORTED_LANGUAGES
+from app.config import SHOP_CURRENCY, SUPPORTED_LANGUAGES
 from app.database.models import OrderStatus, Payment, PaymentMethod, User
 from app.i18n import Translator
 from app.logger import get_logger
@@ -58,6 +58,34 @@ async def get_catalog(request: web.Request) -> web.Response:
             products = await services.products.list_products(category.id)
             categories.append(category_json(category, products))
         return web.json_response({"categories": categories}, headers={"Cache-Control": "no-store"})
+
+
+WALLET_HISTORY = 30
+
+
+@routes.get(f"{PREFIX}/wallet")
+async def get_wallet(request: web.Request) -> web.Response:
+    """Balance and the latest wallet entries (internal descriptions are not exposed)."""
+    async with api_user(request) as (_, user, services, _t):
+        history = await services.wallet.history(user.user_id, limit=WALLET_HISTORY)
+        return web.json_response(
+            {
+                "balance": user.balance,
+                "currency": SHOP_CURRENCY,
+                "transactions": [
+                    {
+                        "id": tx.id,
+                        "type": tx.type.value,
+                        "amount": tx.amount,
+                        "delta": tx.wallet_delta,
+                        "balance_after": tx.balance_after,
+                        "created_at": tx.created_at.isoformat(),
+                    }
+                    for tx in history
+                ],
+            },
+            headers={"Cache-Control": "no-store"},
+        )
 
 
 @routes.post(f"{PREFIX}/recipient/check")

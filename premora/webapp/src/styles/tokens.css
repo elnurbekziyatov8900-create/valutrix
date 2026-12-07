@@ -1,0 +1,77 @@
+/* "Obsidian & Gold" design tokens (spec §7.1). */
+:root {
+  --bg: #0a0a10;
+  --bg-elevated: #12121a;
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-strong: rgba(255, 255, 255, 0.07);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #f4f1ea;
+  --muted: #9a97a6;
+  --faint: #6b6878;
+
+  --gold-1: #f7d794;
+  --gold-2: #e0a84e;
+  --gold-glow: #f2c46d;
+  --violet: #6d5bff;
+  --violet-2: #9b8cff;
+  --rose: #ff7aa8;
+  --green: #3ddc97;
+  --red: #ff6b6b;
+  --amber: #ffb547;
+
+  --gold-gradient: linear-gradient(135deg, var(--gold-1) 0%, var(--gold-2) 100%);
+  --stars-gradient: linear-gradient(140deg, #ffd56b 0%, #f2a93b 55%, #c9761d 100%);
+  --premium-gradient: linear-gradient(140deg, #8f7bff 0%, #6d5bff 45%, #3a7bff 100%);
+  --gifts-gradient: linear-gradient(140deg, #ffa3c4 0%, #ff7aa8 50%, #d9487e 100%);
+  --on-gold: #1a1408;
+
+  --radius: 20px;
+  --radius-sm: 14px;
+  --radius-xs: 10px;
+  --blur: blur(20px);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-gold: 0 8px 28px rgba(224, 168, 78, 0.35);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --duration: 180ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --safe-top: 0px;
+  --safe-bottom: 0px;
+  --tabbar-height: 64px;
+
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #faf7f2;
+  --bg-elevated: #ffffff;
+  --surface: rgba(0, 0, 0, 0.03);
+  --surface-strong: rgba(0, 0, 0, 0.06);
+  --border: rgba(0, 0, 0, 0.07);
+  --border-strong: rgba(0, 0, 0, 0.13);
+  --text: #16141c;
+  --muted: #6c6878;
+  --faint: #9c98a8;
+  --gold-2: #c98a2a;
+  --green: #12a36a;
+  --red: #d93f3f;
+  --shadow: 0 10px 30px rgba(60, 40, 10, 0.1);
+  --shadow-gold: 0 8px 24px rgba(201, 138, 42, 0.3);
+
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration: 0ms;
+  }
+}

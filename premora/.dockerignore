@@ -11,3 +11,5 @@ __pycache__
 .ruff_cache
 tests
 integrations
+webapp/node_modules
+webapp/dist

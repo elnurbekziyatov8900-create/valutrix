@@ -1,0 +1,295 @@
+/* ---------- Button ---------- */
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 16px;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  transition:
+    transform var(--duration) var(--ease),
+    opacity var(--duration) var(--ease),
+    box-shadow var(--duration) var(--ease);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.button:disabled {
+  opacity: 0.45;
+}
+
+.primary {
+  background: var(--gold-gradient);
+  color: var(--on-gold);
+  box-shadow: var(--shadow-gold);
+}
+
+.secondary {
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+.ghost {
+  color: var(--gold-2);
+}
+
+.danger {
+  color: var(--red);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.small {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.block {
+  width: 100%;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Card ---------- */
+.card {
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  overflow: hidden;
+}
+
+.cardInteractive {
+  transition:
+    transform var(--duration) var(--ease),
+    border-color var(--duration) var(--ease);
+}
+
+.cardInteractive:active {
+  transform: scale(0.98);
+}
+
+.cardSelected {
+  border-color: var(--gold-2);
+  box-shadow: 0 0 0 1px var(--gold-2) inset;
+}
+
+/* ---------- Tabs (segmented control) ---------- */
+.tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.tab {
+  min-height: 40px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--muted);
+  transition:
+    background var(--duration) var(--ease),
+    color var(--duration) var(--ease);
+}
+
+.tabActive {
+  background: var(--violet);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(109, 91, 255, 0.35);
+}
+
+/* ---------- Skeleton ---------- */
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--surface) 0%, var(--surface-strong) 50%, var(--surface) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- Badge / chip ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.badgeGold {
+  background: var(--gold-gradient);
+  color: var(--on-gold);
+}
+
+.badgeViolet {
+  background: rgba(109, 91, 255, 0.18);
+  color: var(--violet-2);
+}
+
+.badgeGreen {
+  background: rgba(61, 220, 151, 0.14);
+  color: var(--green);
+}
+
+.badgeAmber {
+  background: rgba(255, 181, 71, 0.14);
+  color: var(--amber);
+}
+
+.badgeRed {
+  background: rgba(255, 107, 107, 0.14);
+  color: var(--red);
+}
+
+.badgeMuted {
+  background: var(--surface-strong);
+  color: var(--muted);
+}
+
+/* ---------- Money ---------- */
+.money {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.moneyGold {
+  background: var(--gold-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.currency {
+  font-weight: 700;
+  opacity: 0.7;
+  margin-left: 0.25em;
+  font-size: 0.72em;
+}
+
+/* ---------- Illustration ---------- */
+.illustration {
+  display: block;
+  flex: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ---------- Message card (empty / error states) ---------- */
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+}
+
+.messageIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-strong);
+  color: var(--gold-2);
+}
+
+/* ---------- Text field ---------- */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 6px 0 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transition: border-color var(--duration) var(--ease);
+}
+
+.field:focus-within {
+  border-color: var(--gold-2);
+}
+
+.fieldInput {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fieldInput::placeholder {
+  color: var(--faint);
+  font-weight: 500;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Row (key / value) ---------- */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 28px;
+}
