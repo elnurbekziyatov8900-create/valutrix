@@ -218,3 +218,40 @@ def dispatcher(ctx: AppContext) -> Iterator[Dispatcher]:
         router.sub_routers.clear()
 
     detach(dp)
+
+
+def sign_init_data(fields: dict[str, str], bot_token: str) -> str:
+    """Build a Telegram WebApp ``initData`` string signed the way Telegram signs it."""
+    import hashlib
+    import hmac
+    from urllib.parse import urlencode
+
+    check = "\n".join(f"{k}={v}" for k, v in sorted(fields.items()))
+    secret = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
+    digest = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+    return urlencode({**fields, "hash": digest})
+
+
+def init_data_for(
+    user_id: int = 1001,
+    *,
+    bot_token: str = "123456:TEST-TOKEN",  # noqa: S107 - fake test token
+    username: str | None = "alice",
+    lang: str = "en",
+    auth_date: int | None = None,
+    start_param: str | None = None,
+) -> str:
+    import json
+    import time
+
+    user = {"id": user_id, "first_name": "Alice", "language_code": lang}
+    if username:
+        user["username"] = username
+    fields = {
+        "user": json.dumps(user, separators=(",", ":")),
+        "auth_date": str(auth_date if auth_date is not None else int(time.time())),
+        "query_id": "AAH-test",
+    }
+    if start_param:
+        fields["start_param"] = start_param
+    return sign_init_data(fields, bot_token)
