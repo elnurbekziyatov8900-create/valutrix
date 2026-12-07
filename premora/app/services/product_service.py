@@ -22,7 +22,20 @@ class TelegramGiftInfo:
     gift_id: str
     star_count: int
     emoji: str
-    upgrade_star_count: int | None = None
+    thumb_file_id: str | None = None
+
+
+@dataclass(slots=True)
+class GiftSync:
+    product: Product
+    created: list[ProductVariant]
+    updated: int
+
+
+def gift_price(star_count: int, *, star_price: int, markup_percent: int) -> int:
+    """So'm price of a gift: its Stars at our cost per Star, plus the markup, rounded up to 100 so'm."""
+    hundredths = star_count * star_price * (100 + markup_percent)
+    return -(-hundredths // 10_000) * 100
 
 
 def validate_fulfillment_data(method: DeliveryMethod, data: dict[str, Any]) -> dict[str, Any]:
@@ -280,14 +293,17 @@ class ProductService:
         return product_id
 
     async def sync_telegram_gifts(
-        self, gifts: list[TelegramGiftInfo], *, markup_percent: int, actor_id: int
-    ) -> tuple[Product, int, int]:
-        """Mirror Telegram's currently available gifts as variants of one 'Telegram Gifts' product."""
+        self, gifts: list[TelegramGiftInfo], *, star_price: int, markup_percent: int, actor_id: int
+    ) -> GiftSync:
+        """Mirror the gifts the bot can send now as variants of one 'Telegram Gifts' product.
+
+        New gifts get a price from their Stars cost; an existing price is kept unless it is below
+        that cost, and gifts that can no longer be sent are hidden.
+        """
         category = await self.repo.get_category_by_slug("gifts")
         if category is None:
             raise NotFoundError("gifts category")
-        products = await self.repo.list_products(category.id, only_available=False)
-        product = next((p for p in products if p.delivery_method is DeliveryMethod.TELEGRAM_GIFT), None)
+        product = await self.gift_product(category.id)
         if product is None:
             product = Product(
                 category_id=category.id,
@@ -300,28 +316,39 @@ class ProductService:
             product = await self.admin_get_product(product.id)
 
         by_gift = {str(v.fulfillment_data.get("gift_id")): v for v in product.variants}
-        created = updated = 0
+        names = {v.name for v in product.variants}
+        created: list[ProductVariant] = []
+        updated = 0
         for index, gift in enumerate(sorted(gifts, key=lambda g: g.star_count)):
-            price = max(1, -(-gift.star_count * (100 + markup_percent) // 100))
-            data = {"gift_id": gift.gift_id, "star_count": gift.star_count}
+            price = gift_price(gift.star_count, star_price=star_price, markup_percent=markup_percent)
+            data: dict[str, Any] = {"gift_id": gift.gift_id, "star_count": gift.star_count}
+            if gift.thumb_file_id:
+                data["thumb_file_id"] = gift.thumb_file_id
             existing = by_gift.get(gift.gift_id)
             if existing is None:
-                self.session.add(
-                    ProductVariant(
-                        product_id=product.id,
-                        name=f"{gift.emoji} {gift.star_count}⭐ #{gift.gift_id[-4:]}"[:64],
-                        quantity=1,
-                        price=price,
-                        fulfillment_data=data,
-                        sort_order=index,
-                    )
+                name = f"{gift.emoji} {gift.star_count}⭐"
+                if name in names:
+                    name = f"{name} #{gift.gift_id[-4:]}"
+                names.add(name)
+                variant = ProductVariant(
+                    product_id=product.id,
+                    name=name[:64],
+                    quantity=1,
+                    price=price,
+                    fulfillment_data=data,
+                    sort_order=index,
                 )
-                created += 1
+                self.session.add(variant)
+                created.append(variant)
             else:
-                existing.fulfillment_data = data
+                merged = {**existing.fulfillment_data, **data}
+                if "thumb_file_id" not in data:
+                    merged.pop("thumb_file_id", None)
+                existing.fulfillment_data = merged
                 existing.is_active = True
+                if existing.price < gift.star_count * star_price:  # never sell below what it costs us
+                    existing.price = price
                 updated += 1
-        # Gifts no longer offered by Telegram can't be sent anymore.
         live_ids = {g.gift_id for g in gifts}
         for gift_id, variant in by_gift.items():
             if gift_id not in live_ids:
@@ -331,10 +358,20 @@ class ProductService:
             actor_id=actor_id,
             entity_type="product",
             entity_id=product.id,
-            details={"created": created, "updated": updated},
+            details={"created": len(created), "updated": updated},
         )
         await self.session.commit()
-        return product, created, updated
+        return GiftSync(product, created, updated)
+
+    async def gift_product(self, category_id: int | None = None) -> Product | None:
+        """The product that holds Telegram's gifts, once an admin has synced them."""
+        if category_id is None:
+            category = await self.repo.get_category_by_slug("gifts")
+            if category is None:
+                return None
+            category_id = category.id
+        products = await self.repo.list_products(category_id, only_available=False)
+        return next((p for p in products if p.delivery_method is DeliveryMethod.TELEGRAM_GIFT), None)
 
     @staticmethod
     def _check_price(price: int) -> None:

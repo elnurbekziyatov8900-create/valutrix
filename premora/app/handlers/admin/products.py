@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from aiogram import Bot, F, Router
+from aiogram import F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
@@ -13,7 +13,7 @@ from app.keyboards.admin import btn, cancel_kb, cb, confirm_kb, home_row, rows
 from app.keyboards.callbacks import AdminCB
 from app.services.container import Services
 from app.services.errors import ValidationError
-from app.services.product_service import TelegramGiftInfo
+from app.services.gift_catalog import sync_gifts
 from app.states import AdminStates
 from app.utils.text import esc, money, truncate
 
@@ -432,23 +432,16 @@ async def cb_variant_delete(callback: CallbackQuery, callback_data: AdminCB, ser
 
 # --- Telegram gifts sync ---------------------------------------------------------------------------
 @router.callback_query(AdminCB.filter((F.section == "products") & (F.action == "syncgifts")))
-async def cb_sync_gifts(callback: CallbackQuery, services: Services, bot: Bot) -> None:
+async def cb_sync_gifts(callback: CallbackQuery, services: Services) -> None:
     try:
-        gifts = await bot.get_available_gifts()
+        result = await sync_gifts(services, actor_id=callback.from_user.id, create_product=True)
     except TelegramAPIError as exc:
         await callback.answer(f"Telegram error: {exc}"[:200], show_alert=True)
         return
-    infos = [
-        TelegramGiftInfo(
-            gift_id=g.id,
-            star_count=g.star_count,
-            emoji=g.sticker.emoji or "🎁",
-            upgrade_star_count=g.upgrade_star_count,
-        )
-        for g in gifts.gifts
-    ]
-    product, created, updated = await services.products.sync_telegram_gifts(
-        infos, markup_percent=services.ctx.settings.gift_markup_percent, actor_id=callback.from_user.id
+    assert result is not None
+    await callback.answer(
+        f"🎁 {len(result.created)} new, {result.updated} updated gifts. "
+        "They are refreshed automatically from now on.",
+        show_alert=True,
     )
-    await callback.answer(f"🎁 {created} new, {updated} updated gifts.", show_alert=True)
-    await _show_product(callback, services, product.id)
+    await _show_product(callback, services, result.product.id)

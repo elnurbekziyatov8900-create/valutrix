@@ -8,7 +8,7 @@ import { formatDate } from "../lib/format";
 import { useLang, useT } from "../lib/i18n";
 import { navigate } from "../lib/router";
 import s from "../styles/shop.module.css";
-import { Badge, Card, Illustration, illustrationFor, Money } from "./ui";
+import { Badge, Card, Illustration, illustrationFor, Money, ProductArt } from "./ui";
 
 export function VariantCard({ item }: { item: VariantRef }) {
   const t = useT();
@@ -20,7 +20,7 @@ export function VariantCard({ item }: { item: VariantRef }) {
       ariaLabel={`${big} ${small}`}
     >
       <span className={s.variantTop}>
-        <Illustration kind={illustrationFor(item.category.slug)} size={40} />
+        <ProductArt image={item.variant.image} kind={illustrationFor(item.category.slug)} size={item.variant.image ? 56 : 40} />
         {item.variant.popular && <Badge tone="gold">{t("badge.popular")}</Badge>}
       </span>
       <span className={s.variantBig}>{big}</span>

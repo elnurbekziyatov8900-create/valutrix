@@ -22,6 +22,8 @@ export interface Variant {
   quantity: number;
   price: number;
   popular: boolean;
+  /** Telegram's own picture of a gift; null for other products. */
+  image: string | null;
 }
 
 export interface Product {
