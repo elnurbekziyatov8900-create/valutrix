@@ -15,7 +15,7 @@ import pytest
 from aiogram import Bot, Dispatcher, Router
 from aiogram.client.session.base import BaseSession
 from aiogram.methods import GetUserProfilePhotos, SendMessage, SendPhoto, TelegramMethod
-from aiogram.types import Chat, Message, UserProfilePhotos
+from aiogram.types import Chat, Message, PhotoSize, UserProfilePhotos
 from aiogram.types import User as TgUser
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
@@ -65,12 +65,21 @@ class RecordingSession(BaseSession):
         self.requests.append(method)
         if isinstance(method, GetUserProfilePhotos):
             return UserProfilePhotos(total_count=0, photos=[])
-        if isinstance(method, (SendMessage, SendPhoto)):
+        if isinstance(method, SendPhoto):
+            file_id = method.photo if isinstance(method.photo, str) else f"photo-{len(self.requests)}"
             return Message(
                 message_id=len(self.requests),
                 date=datetime.now(UTC),
                 chat=Chat(id=int(method.chat_id), type="private"),
-                text=getattr(method, "text", None),
+                caption=method.caption,
+                photo=[PhotoSize(file_id=file_id, file_unique_id=f"u{file_id}", width=800, height=600)],
+            )
+        if isinstance(method, SendMessage):
+            return Message(
+                message_id=len(self.requests),
+                date=datetime.now(UTC),
+                chat=Chat(id=int(method.chat_id), type="private"),
+                text=method.text,
             )
         return True
 
@@ -83,6 +92,9 @@ class RecordingSession(BaseSession):
 
     def sent_texts(self) -> list[str]:
         return [m.text for m in self.requests if isinstance(m, SendMessage)]
+
+    def sent_photos(self) -> list[SendPhoto]:
+        return [m for m in self.requests if isinstance(m, SendPhoto)]
 
 
 # --- infrastructure -------------------------------------------------------------------------

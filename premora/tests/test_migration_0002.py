@@ -100,12 +100,15 @@ def test_upgrade_sets_uzs_defaults_and_deactivates_xtr(migdb: None) -> None:
         "where table_name='orders' and column_name='currency'"
     )
     assert default == "'UZS'::character varying"
-    assert scalar(
-        "select count(*) from information_schema.columns "
-        "where table_name='payments' and column_name in "
-        "('provider','provider_tx_id','provider_data','receipt_file_id','reviewed_by',"
-        "'reviewed_at','expires_at','cancel_reason')"
-    ) == 8
+    assert (
+        scalar(
+            "select count(*) from information_schema.columns "
+            "where table_name='payments' and column_name in "
+            "('provider','provider_tx_id','provider_data','receipt_file_id','reviewed_by',"
+            "'reviewed_at','expires_at','cancel_reason')"
+        )
+        == 8
+    )
 
 
 def test_upgrade_refuses_when_wallet_has_stars(migdb: None) -> None:
@@ -117,8 +120,11 @@ def test_upgrade_refuses_when_wallet_has_stars(migdb: None) -> None:
 def test_downgrade_roundtrip(migdb: None) -> None:
     upgrade("0002_uzs_wallet")
     downgrade("0001_initial")
-    assert scalar(
-        "select count(*) from information_schema.columns "
-        "where table_name='payments' and column_name='provider'"
-    ) == 0
+    assert (
+        scalar(
+            "select count(*) from information_schema.columns "
+            "where table_name='payments' and column_name='provider'"
+        )
+        == 0
+    )
     upgrade("0002_uzs_wallet")

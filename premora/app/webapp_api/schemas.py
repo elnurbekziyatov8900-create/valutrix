@@ -10,19 +10,7 @@ from app.database.models import Order, OrderStatus, Product, ProductCategory, Us
 TOPUP_PRESETS = [20_000, 50_000, 100_000, 200_000, 500_000]
 
 
-def enabled_topup_methods(settings: Settings, values: dict[str, Any]) -> list[str]:
-    """Top-up methods the user may choose right now, in display order."""
-    methods: list[str] = []
-    if values.get("topup_cards"):
-        methods.append("CARD_TRANSFER")
-    if settings.payme_merchant_id and settings.payme_key:
-        methods.append("PAYME")
-    if settings.click_service_id and settings.click_merchant_id and settings.click_secret_key:
-        methods.append("CLICK")
-    return methods
-
-
-def me_json(user: User, settings: Settings, values: dict[str, Any]) -> dict[str, Any]:
+def me_json(user: User, settings: Settings, values: dict[str, Any], methods: list[str]) -> dict[str, Any]:
     return {
         "id": user.user_id,
         "first_name": user.first_name,
@@ -35,7 +23,7 @@ def me_json(user: User, settings: Settings, values: dict[str, Any]) -> dict[str,
             "min": int(values["topup_min"]),
             "max": int(values["topup_max"]),
             "presets": TOPUP_PRESETS,
-            "methods": enabled_topup_methods(settings, values),
+            "methods": methods,
         },
     }
 

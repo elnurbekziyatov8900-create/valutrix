@@ -29,6 +29,7 @@ from app.services.referral_service import ReferralService
 from app.services.settings_service import SettingsCache, SettingsService
 from app.services.stats_service import StatsService
 from app.services.support_service import SupportService
+from app.services.topup_service import TopupService
 from app.services.user_service import UserService
 from app.services.wallet_service import WalletService
 
@@ -100,6 +101,10 @@ class Services:
     @cached_property
     def purchase(self) -> PurchaseService:
         return PurchaseService(self.session, orders=self.orders, payments=self.payments)
+
+    @cached_property
+    def topups(self) -> TopupService:
+        return TopupService(self.session, self.ctx)
 
     @cached_property
     def wallet(self) -> WalletService:

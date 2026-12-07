@@ -36,6 +36,21 @@ async def expire_orders_loop(ctx: AppContext, interval: float = 60.0) -> None:
         await asyncio.sleep(interval)
 
 
+async def expire_topups_loop(ctx: AppContext, interval: float = 60.0) -> None:
+    """Cancel unpaid top-ups past their deadline (receipts under review are kept)."""
+    while True:
+        try:
+            async with ctx.session_factory() as session:
+                expired = await Services(session, ctx).topups.expire_stale()
+                if expired:
+                    log.info("topups.expired", count=len(expired))
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("topups.expire_failed")
+        await asyncio.sleep(interval)
+
+
 async def cancel_task(task: asyncio.Task[None]) -> None:
     task.cancel()
     with contextlib.suppress(asyncio.CancelledError):

@@ -245,4 +245,12 @@ TEXTS: dict[str, str] = {
     "error.bad_amount": "⚠️ Неверная сумма.",
     "error.sales_disabled": "🛠 Продажи временно приостановлены. Попробуйте позже.",
     "error.text_too_long": "⚠️ Сообщение слишком длинное (максимум {limit} символов).",
+    "topup.credited": "✅ На ваш кошелёк зачислено <b>{amount}</b>.\n👛 Новый баланс: <b>{balance}</b>",
+    "topup.rejected": "❌ Пополнение <code>{topup_id}</code> ({amount}) не подтверждено.\nПричина: {reason}\n\nЕсли вы отправили деньги, напишите в /support и приложите чек.",
+    "error.topup_amount": "Сумма должна быть от {min} до {max}.",
+    "error.topup_method": "Этот способ оплаты сейчас недоступен.",
+    "error.topup_state": "Это пополнение уже нельзя изменить.",
+    "error.receipt_failed": "Не удалось отправить чек нашей команде. Попробуйте ещё раз.",
+    "error.receipt_too_large": "Файл слишком большой (максимум 10 МБ).",
+    "error.receipt_not_image": "Загрузите фото или скриншот чека (JPG, PNG или WEBP).",
 }

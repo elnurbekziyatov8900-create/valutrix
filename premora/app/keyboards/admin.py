@@ -56,6 +56,18 @@ def cancel_kb(back: str | None = None) -> InlineKeyboardMarkup:
     return rows([InlineKeyboardButton(text="✖️ Cancel", callback_data=back or cb("home"))])
 
 
+def topup_review_kb(payment_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [btn("✅ Tasdiqlash", "topups", "ok", payment_id)],
+            [
+                btn("✏️ Boshqa summa", "topups", "amt", payment_id),
+                btn("❌ Rad etish", "topups", "no", payment_id),
+            ],
+        ]
+    )
+
+
 def order_admin_kb(order: Order, back: str | None = None) -> InlineKeyboardMarkup:
     oid = order.id
     actions: list[list[InlineKeyboardButton]] = []

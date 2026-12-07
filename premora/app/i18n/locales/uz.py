@@ -246,4 +246,12 @@ TEXTS: dict[str, str] = {
     "error.bad_amount": "⚠️ Noto'g'ri miqdor.",
     "error.sales_disabled": "🛠 Sotuvlar vaqtincha to'xtatilgan. Keyinroq urinib ko'ring.",
     "error.text_too_long": "⚠️ Xabar juda uzun (ko'pi bilan {limit} belgi).",
+    "topup.credited": "✅ Hamyoningizga <b>{amount}</b> tushdi.\n👛 Yangi balans: <b>{balance}</b>",
+    "topup.rejected": "❌ <code>{topup_id}</code> to'ldirish ({amount}) tasdiqlanmadi.\nSabab: {reason}\n\nAgar pulni o'tkazgan bo'lsangiz, chek bilan /support ga yozing.",
+    "error.topup_amount": "Summa {min} dan {max} gacha bo'lishi kerak.",
+    "error.topup_method": "Bu to'lov usuli hozir mavjud emas.",
+    "error.topup_state": "Bu to'ldirishni endi o'zgartirib bo'lmaydi.",
+    "error.receipt_failed": "Chekni jamoamizga yuborib bo'lmadi. Qayta urinib ko'ring.",
+    "error.receipt_too_large": "Fayl juda katta (ko'pi bilan 10 MB).",
+    "error.receipt_not_image": "Chekning rasmini yoki skrinshotini yuklang (JPG, PNG yoki WEBP).",
 }

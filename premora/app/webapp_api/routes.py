@@ -5,15 +5,16 @@ from __future__ import annotations
 from typing import Any
 
 from aiogram.exceptions import TelegramAPIError
-from aiohttp import web
+from aiohttp import BodyPartReader, web
 
 from app.config import SUPPORTED_LANGUAGES
-from app.database.models import OrderStatus
+from app.database.models import OrderStatus, Payment, PaymentMethod, User
 from app.i18n import Translator
 from app.logger import get_logger
 from app.services.container import AppContext, Services
 from app.services.errors import ValidationError
 from app.services.order_service import OrderGroup
+from app.services.topup_service import topup_status
 from app.services.username_service import UsernameService, clean_username
 from app.webapp_api.context import TRANSLATOR_KEY, api_error, api_user, read_json
 from app.webapp_api.schemas import category_json, me_json, order_json
@@ -25,11 +26,16 @@ PAGE_SIZE = 10
 log = get_logger(__name__)
 
 
+async def _me(services: Services, user: User) -> dict[str, Any]:
+    values = await services.config.all()
+    methods = [m.value for m in await services.topups.enabled_methods()]
+    return me_json(user, services.ctx.settings, values, methods)
+
+
 @routes.get(f"{PREFIX}/me")
 async def get_me(request: web.Request) -> web.Response:
     async with api_user(request) as (_, user, services, _t):
-        values = await services.config.all()
-        return web.json_response(me_json(user, services.ctx.settings, values))
+        return web.json_response(await _me(services, user))
 
 
 @routes.patch(f"{PREFIX}/me")
@@ -41,8 +47,7 @@ async def patch_me(request: web.Request) -> web.Response:
             raise ValidationError("language")
         await services.users.set_language(user, str(language))
         request[TRANSLATOR_KEY] = Translator(user.language_code)
-        values = await services.config.all()
-        return web.json_response(me_json(user, services.ctx.settings, values))
+        return web.json_response(await _me(services, user))
 
 
 @routes.get(f"{PREFIX}/catalog")
@@ -188,6 +193,89 @@ async def get_order(request: web.Request) -> web.Response:
     async with api_user(request) as (_, user, services, _t):
         order = await services.orders.get_user_order(request.match_info["public_id"][:16], user.user_id)
         return web.json_response(order_json(order))
+
+
+MAX_RECEIPT_BYTES = 10 * 1024 * 1024
+
+
+def _image_kind(head: bytes) -> str | None:
+    if head.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+async def _topup_json(services: Services, payment: Payment) -> dict[str, Any]:
+    instructions = await services.topups.instructions(payment)
+    return {
+        "id": payment.public_id,
+        "amount": payment.amount,
+        "method": payment.method.value,
+        "status": topup_status(payment),
+        "expires_at": payment.expires_at.isoformat() if payment.expires_at else None,
+        "cancel_reason": payment.cancel_reason,
+        "instructions": instructions.as_dict() if instructions else None,
+    }
+
+
+@routes.post(f"{PREFIX}/topups")
+async def post_topup(request: web.Request) -> web.Response:
+    async with api_user(request, write=True) as (_, user, services, _t):
+        data = await read_json(request)
+        try:
+            method = PaymentMethod(str(data.get("method")))
+        except ValueError:
+            raise ValidationError("method", i18n_key="error.topup_method") from None
+        amount = _int_field(data, "amount")
+        payment, _ = await services.topups.create(user.user_id, amount, method)
+        return web.json_response(await _topup_json(services, payment))
+
+
+@routes.get(f"{PREFIX}/topups/{{public_id}}")
+async def get_topup(request: web.Request) -> web.Response:
+    async with api_user(request) as (_, user, services, _t):
+        payment = await services.topups.get_for_user(request.match_info["public_id"][:24], user.user_id)
+        return web.json_response(await _topup_json(services, payment))
+
+
+@routes.post(f"{PREFIX}/topups/{{public_id}}/cancel")
+async def cancel_topup(request: web.Request) -> web.Response:
+    async with api_user(request, write=True) as (_, user, services, _t):
+        payment = await services.topups.cancel_by_user(request.match_info["public_id"][:24], user.user_id)
+        return web.json_response(await _topup_json(services, payment))
+
+
+@routes.post(f"{PREFIX}/topups/{{public_id}}/receipt")
+async def upload_receipt(request: web.Request) -> web.Response:
+    async with api_user(request, write=True) as (_, user, services, t):
+        if request.content_length is not None and request.content_length > MAX_RECEIPT_BYTES + 64 * 1024:
+            raise api_error(413, "too_large", t("error.receipt_too_large"))
+        try:
+            reader = await request.multipart()
+        except (AssertionError, ValueError):
+            raise ValidationError("multipart") from None
+        image = bytearray()
+        while True:
+            part = await reader.next()
+            if part is None:
+                break
+            if not isinstance(part, BodyPartReader) or part.name != "file":
+                continue
+            while chunk := await part.read_chunk(64 * 1024):
+                image.extend(chunk)
+                if len(image) > MAX_RECEIPT_BYTES:
+                    raise api_error(413, "too_large", t("error.receipt_too_large"))
+            break
+        kind = _image_kind(bytes(image[:16]))
+        if kind is None:
+            raise api_error(415, "not_image", t("error.receipt_not_image"))
+        payment = await services.topups.submit_receipt(
+            request.match_info["public_id"][:24], user.user_id, bytes(image), f"receipt.{kind}"
+        )
+        return web.json_response(await _topup_json(services, payment))
 
 
 def setup_webapp_api(app: web.Application) -> None:

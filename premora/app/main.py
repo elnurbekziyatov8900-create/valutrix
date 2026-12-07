@@ -35,7 +35,7 @@ from app.services.container import AppContext
 from app.services.notification_service import NotificationService
 from app.services.settings_service import SettingsCache
 from app.services.telegram_gateway import TelegramStarsGateway
-from app.tasks import cancel_task, expire_orders_loop
+from app.tasks import cancel_task, expire_orders_loop, expire_topups_loop
 from app.web.server import build_web_app
 
 log = get_logger(__name__)
@@ -161,6 +161,7 @@ async def run() -> None:
     log.info("web.started", host=settings.web_host, port=settings.port)
 
     expiry_task = asyncio.create_task(expire_orders_loop(ctx), name="expire-orders")
+    topup_expiry_task = asyncio.create_task(expire_topups_loop(ctx), name="expire-topups")
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -191,6 +192,7 @@ async def run() -> None:
     finally:
         log.info("premora.stopping")
         await cancel_task(expiry_task)
+        await cancel_task(topup_expiry_task)
         await runner.cleanup()
         await dp.storage.close()
         await bot.session.close()

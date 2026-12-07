@@ -67,7 +67,7 @@ async def domain_errors(
 def _money_params(params: dict[str, Any]) -> dict[str, Any]:
     from app.utils.text import money
 
-    keys = {"balance", "amount", "need"}
+    keys = {"balance", "amount", "need", "min", "max"}
     return {k: money(v) if isinstance(v, int) and k in keys else v for k, v in params.items()}
 
 

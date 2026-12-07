@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError, TelegramRetryAfter
-from aiogram.types import InlineKeyboardMarkup
+from aiogram.types import BufferedInputFile, InlineKeyboardMarkup
 
 from app.logger import get_logger
+
+if TYPE_CHECKING:
+    from app.database.models import Payment, User
 
 log = get_logger(__name__)
 
@@ -45,3 +49,27 @@ class NotificationService:
                 await self.bot.copy_message(admin_id, from_chat_id, message_id)
             except TelegramAPIError as exc:
                 log.warning("notify.copy_failed", admin_id=admin_id, error=str(exc))
+
+    async def topup_for_review(self, payment: Payment, user: User, photo: BufferedInputFile) -> str | None:
+        """Send a top-up receipt to every admin with review buttons; returns the stored file_id."""
+        from app.keyboards.admin import topup_review_kb
+        from app.utils.text import esc, fmt_dt, money
+
+        caption = (
+            f"💳 <b>Top-up</b> <code>{payment.public_id}</code>\n"
+            f"👤 {esc(user.display_name)} (<code>{user.user_id}</code>)\n"
+            f"💰 <b>{money(payment.amount)}</b> · {payment.method.value}\n"
+            f"⏱ {fmt_dt(payment.created_at)}"
+        )
+        file_id: str | None = None
+        for admin_id in self.admin_ids:
+            try:
+                message = await self.bot.send_photo(
+                    admin_id, file_id or photo, caption=caption, reply_markup=topup_review_kb(payment.id)
+                )
+            except TelegramAPIError as exc:
+                log.warning("notify.receipt_failed", admin_id=admin_id, error=str(exc))
+                continue
+            if file_id is None and message.photo:
+                file_id = message.photo[-1].file_id
+        return file_id

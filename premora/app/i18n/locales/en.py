@@ -274,4 +274,12 @@ TEXTS: dict[str, str] = {
     "admin.error.discount_value": "Percent must be 1–90, fixed amount must be positive.",
     "admin.error.bad_url": "URL must start with https:// (max 512 chars).",
     "admin.error.ad_text": "Ad text must be 1–1024 characters.",
+    "topup.credited": "✅ <b>{amount}</b> added to your wallet.\n👛 New balance: <b>{balance}</b>",
+    "topup.rejected": "❌ Your top-up <code>{topup_id}</code> ({amount}) was not confirmed.\nReason: {reason}\n\nIf you did send the money, contact /support with your receipt.",
+    "error.topup_amount": "Amount must be between {min} and {max}.",
+    "error.topup_method": "This payment method is not available right now.",
+    "error.topup_state": "This top-up can no longer be changed.",
+    "error.receipt_failed": "We could not deliver your receipt to our team. Please try again.",
+    "error.receipt_too_large": "The file is too large (max 10 MB).",
+    "error.receipt_not_image": "Please upload a photo or screenshot of the receipt (JPG, PNG or WEBP).",
 }
