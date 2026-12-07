@@ -271,6 +271,8 @@ TEXTS: dict[str, str] = {
     "error.topup_method": "This payment method is not available right now.",
     "error.topup_state": "This top-up can no longer be changed.",
     "error.receipt_failed": "We could not deliver your receipt to our team. Please try again.",
+    "error.receipt_duplicate": "This receipt was already sent for another top-up. Send the receipt of this payment.",
+    "error.topup_busy": "Too many top-ups of this amount are open right now. Try a slightly different amount.",
     "error.receipt_too_large": "The file is too large (max 10 MB).",
     "error.receipt_not_image": "Please upload a photo or screenshot of the receipt (JPG, PNG or WEBP).",
     "start.open_shop": "🛍 Open the shop",

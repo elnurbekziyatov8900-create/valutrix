@@ -1,4 +1,4 @@
-import { CreditCard, Smartphone, WalletCards } from "lucide-react";
+import { CreditCard, QrCode, Smartphone, WalletCards } from "lucide-react";
 import { useState } from "react";
 
 import { StickyBar, useToast } from "../components/chrome";
@@ -14,6 +14,7 @@ import s from "../styles/money.module.css";
 
 const METHOD_ICON: Record<TopupMethod, typeof CreditCard> = {
   CARD_TRANSFER: CreditCard,
+  CLICK_QR: QrCode,
   PAYME: Smartphone,
   CLICK: WalletCards,
 };

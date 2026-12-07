@@ -4,7 +4,7 @@
 
 PREMORA is a Telegram digital marketplace: a bot plus a **Telegram Mini App** shop. It sells Telegram
 Premium, Telegram Stars and Telegram Gifts, priced in **Uzbek so'm (UZS)** and paid from an in-app
-wallet that is topped up by card transfer, Payme or Click. It works together with the owner's **Birthday** bot:
+wallet that is topped up by Click QR, card transfer, Payme or Click. It works together with the owner's **Birthday** bot:
 that bot sends users to PREMORA through a deep link, and PREMORA reports the users, purchases, revenue
 and conversion it brings in. More sources can be added later from the admin panel.
 
@@ -39,7 +39,7 @@ and conversion it brings in. More sources can be added later from the admin pane
 |---|---|
 | Storefront | A React Mini App (`webapp/`) served by the bot at `/app/`: Home, Catalog (Stars / Premium / Gifts), Checkout, Orders, Wallet and Profile, in Uzbek, Russian and English, dark and light. `/start` sends a banner with an **Open the shop** button; the chat menu button opens the same app. |
 | Checkout | Pick a package → for myself or as a gift (`@username` + **Tekshirish** check) → promo code → **To'lovga o'tish** → confirmation. The order is paid from the wallet; if the balance is short, the button offers the exact top-up. |
-| Payments | Wallet top-ups only: card-to-card transfer with a receipt that an admin approves, **Payme** (Merchant API) and **Click** (SHOP API). A top-up is credited only after verified confirmation; amounts and users are never taken from the client. |
+| Payments | Wallet top-ups only: Click QR and card-to-card transfer with a receipt that an admin approves, **Payme** (Merchant API) and **Click** (SHOP API). A top-up is credited only after verified confirmation; amounts and users are never taken from the client. |
 | Wallet | Pay from the balance and see the full transaction history (an append-only ledger with the balance after each entry). Admins can adjust a balance with a reason, which is audited. |
 | Orders | PENDING → WAITING_FOR_PAYMENT → PAID → PROCESSING → DELIVERED / FAILED, plus CANCELLED and REFUNDED. Every transition goes through one state machine. Unpaid orders expire automatically. |
 | Fulfillment | A pluggable provider for each delivery method: automatic Telegram Premium gifts (`giftPremiumSubscription`), automatic Telegram Gifts (`sendGift`), or manual delivery by an operator. |
@@ -192,11 +192,20 @@ carry a Content-Security-Policy that only allows framing by `*.telegram.org`.
 | Method | Setup | How it is confirmed |
 |---|---|---|
 | Card-to-card | `/admin → Settings → 💳 Top-up cards` (card label, number, holder) and `↕️ Limits` | The customer uploads a receipt; an admin taps **Approve** or **Reject** in the bot. |
+| Click QR | `/admin → Settings → 🔳 Click QR`: paste the link from your Click QR (`https://indoor.click.uz/pay?id=…`) or just its id | The customer pays in the Click app and uploads the Click receipt; an admin finds the payment in Click Business and taps **Approve**. |
 | Payme | `PAYME_MERCHANT_ID`, `PAYME_KEY` (`PAYME_TEST_MODE=true` for the sandbox). Webhook: `https://<domain>/payments/payme` | Payme's `PerformTransaction` (Basic auth, constant-time check). Cancelling after perform refunds the wallet. |
 | Click | `CLICK_SERVICE_ID`, `CLICK_MERCHANT_ID`, `CLICK_SECRET_KEY`, `CLICK_MERCHANT_USER_ID`. Prepare URL: `https://<domain>/payments/click/prepare`, Complete URL: `https://<domain>/payments/click/complete` | Click's `complete` call with a valid MD5 `sign_string`. |
 
 A method appears in the app only when it is configured. Webhook routes are registered only when their
 credentials are set. A top-up credits the wallet exactly once, whatever the provider retries.
+
+**Click QR in detail.** Click sends no callback for QR payments, so an admin confirms each one.
+- **Unique amounts:** every open Click QR top-up has its own amount. Two customers asking for 50 000 at
+  the same time pay 50 000 and 50 001 so'm, and the admin's receipt message says exactly which amount to
+  look for in Click Business. The customer is shown that exact amount and gets all of it.
+- **One receipt, one credit:** a receipt image already sent for another top-up is refused.
+- **Deadline:** like card transfers, the top-up must be paid and its receipt uploaded within
+  `card_transfer_ttl_min` (120 minutes by default); an unpaid one is cancelled.
 
 ### Policy and delivery notes
 

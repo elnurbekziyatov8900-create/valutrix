@@ -11,7 +11,7 @@ from app.database.models import Payment, PaymentMethod
 class TopupInstructions:
     """What the Mini App shows after a top-up is created."""
 
-    kind: Literal["card", "redirect"]
+    kind: Literal["card", "redirect", "click_qr"]
     cards: list[dict[str, str]] = field(default_factory=list)
     url: str | None = None
     expires_at: datetime | None = None
@@ -23,6 +23,19 @@ class TopupInstructions:
             "url": self.url,
             "expires_at": self.expires_at.isoformat() if self.expires_at else None,
         }
+
+
+METHOD_LABELS = {
+    PaymentMethod.CARD_TRANSFER: "Card transfer",
+    PaymentMethod.CLICK_QR: "Click QR",
+    PaymentMethod.PAYME: "Payme",
+    PaymentMethod.CLICK: "Click",
+}
+
+
+def method_label(method: PaymentMethod) -> str:
+    """How admin messages name a top-up method."""
+    return METHOD_LABELS.get(method, method.value)
 
 
 class TopupProvider(Protocol):

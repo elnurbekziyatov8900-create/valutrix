@@ -93,7 +93,15 @@ export function Countdown({ until, onExpire }: { until: string | null; onExpire?
 
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 
-export function ReceiptPicker({ busy, onPick }: { busy: boolean; onPick: (file: File) => void }) {
+export function ReceiptPicker({
+  busy,
+  onPick,
+  variant,
+}: {
+  busy: boolean;
+  onPick: (file: File) => void;
+  variant?: "secondary";
+}) {
   const t = useT();
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
@@ -115,7 +123,13 @@ export function ReceiptPicker({ busy, onPick }: { busy: boolean; onPick: (file: 
           onPick(file);
         }}
       />
-      <Button block loading={busy} icon={<ImageUp size={18} aria-hidden />} onClick={() => input.current?.click()}>
+      <Button
+        block
+        variant={variant}
+        loading={busy}
+        icon={<ImageUp size={18} aria-hidden />}
+        onClick={() => input.current?.click()}
+      >
         {busy ? t("card.uploading") : t("card.upload")}
       </Button>
     </>

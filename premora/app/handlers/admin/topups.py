@@ -1,4 +1,4 @@
-"""Review of wallet top-ups paid by card transfer: approve, approve another amount, or reject."""
+"""Review of wallet top-ups paid by card transfer or Click QR: approve, approve another amount, or reject."""
 
 from __future__ import annotations
 

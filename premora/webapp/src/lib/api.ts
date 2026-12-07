@@ -3,7 +3,7 @@
 import { initData } from "./telegram";
 
 export type Language = "uz" | "ru" | "en";
-export type TopupMethod = "CARD_TRANSFER" | "PAYME" | "CLICK";
+export type TopupMethod = "CARD_TRANSFER" | "CLICK_QR" | "PAYME" | "CLICK";
 
 export interface Me {
   id: number;
@@ -117,7 +117,7 @@ export interface Topup {
   expires_at: string | null;
   cancel_reason: string | null;
   instructions: {
-    kind: "card" | "redirect";
+    kind: "card" | "redirect" | "click_qr";
     cards: TopupCard[];
     url: string | null;
     expires_at: string | null;

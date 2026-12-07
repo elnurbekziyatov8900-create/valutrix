@@ -41,6 +41,7 @@ class AdminStates(StatesGroup):
     topup_amount = State()
     topup_reason = State()
     card_add = State()
+    click_qr = State()
     topup_limits = State()
     banner_photo = State()
     balance_adjust = State()
