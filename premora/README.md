@@ -103,7 +103,8 @@ products are **not** created automatically:
 docker compose exec bot python -m app.cli seed --demo
 ```
 
-The demo adds a *Telegram Premium* product (3/6/12 months) and a hidden *Telegram Stars* product.
+The demo adds the standard *Telegram Premium* (3/6/12 months) and *Telegram Stars* (50–2 500 ⭐) packages,
+priced from `STAR_PRICE` like the admin button below.
 Review the prices in `/admin → 🛍 Products` before enabling anything.
 
 ## Local development
@@ -155,8 +156,8 @@ Every setting is an environment variable; see [`.env.example`](.env.example). Th
 | `INIT_DATA_MAX_AGE_SECONDS` | – | How old a Mini App login (`initData`) may be (default 86400). |
 | `PAYME_MERCHANT_ID`, `PAYME_KEY`, `PAYME_TEST_MODE` | – | Payme top-ups (see [Mini App and payments](#mini-app-and-payments)). |
 | `CLICK_SERVICE_ID`, `CLICK_MERCHANT_ID`, `CLICK_SECRET_KEY`, `CLICK_MERCHANT_USER_ID` | – | Click top-ups. |
-| `GIFT_STAR_PRICE` | – | What one Star costs you in so'm (default 250); Telegram Gift prices are built from it. |
-| `GIFT_MARKUP_PERCENT` | – | Markup on top of that cost for Telegram Gifts (default 15). |
+| `STAR_PRICE` | – | What one Star costs you in so'm (default 250); Stars, Premium and Gift prices are built from it. The older name `GIFT_STAR_PRICE` still works. |
+| `PRICE_MARKUP_PERCENT` | – | Markup on top of that cost (default 15). The older name `GIFT_MARKUP_PERCENT` still works. |
 
 Runtime switches (`maintenance_mode`, `sales_enabled`, `auto_fulfillment`) are set in
 `/admin → ⚙️ Settings` and stored in the database, so changing them needs no restart.
@@ -221,10 +222,19 @@ goes to the manual queue. An order becomes `DELIVERED` only after the Telegram A
 or an admin marks it, so no delivery is ever faked. Failed deliveries move to `FAILED` with the reason,
 and can be retried or refunded.
 
+**Catalog prices.** Stars, Premium and Gifts are all priced the same way: Stars × `STAR_PRICE` ×
+(100 + `PRICE_MARKUP_PERCENT`)%, rounded up to 100 so'm. With the defaults: 15 ⭐ gift — 4 400, 100 ⭐ —
+28 800, Premium 3/6/12 months (1000/1500/2500 ⭐) — 287 500 / 431 300 / 718 800 so'm. You can change any
+price in the admin panel; the bot only ever raises a price that is below what the item costs in Stars.
+
+**Telegram Stars and Premium.** Open `/admin → Products → Telegram Stars` (or `Telegram Premium`) and press
+**🔄 Add standard packages**: the 50/100/250/500/1 000/2 500 ⭐ and 3/6/12-month packages are created (missing
+ones only, nothing is duplicated). Stars are delivered by an operator (`MANUAL`) because the Bot API cannot
+send Stars; Premium is gifted automatically. Every 6 hours the bot checks these prices against their Stars
+cost, raises any that fell below it and tells admins. It never re-adds a package you deleted.
+
 **Telegram Gifts.** One press of `/admin → Products → 🎁 Sync` puts every gift the bot can send on sale.
-- **Price:** Stars × `GIFT_STAR_PRICE` × (100 + `GIFT_MARKUP_PERCENT`)%, rounded up to 100 so'm (a 15 ⭐
-  gift is 4 400 so'm with the defaults). You can change any price in the admin panel; a sync only raises
-  a price that is below what the gift costs in Stars.
+- **Price:** as above (a 15 ⭐ gift is 4 400 so'm with the defaults).
 - **Kept up to date:** every 6 hours the bot re-reads Telegram's list. New gifts go on sale and admins
   get a message; sold-out, Premium-only or over-the-limit gifts are hidden.
 - **Pictures:** the Mini App shows Telegram's own picture of each gift (proxied by the bot, cached).

@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 STARS_CURRENCY = "XTR"
@@ -87,9 +87,17 @@ class Settings(BaseSettings):
         default_factory=lambda: [50, 100, 250, 500, 1000]
     )
     wallet_max_topup: int = Field(default=100_000, ge=1)
-    # Telegram gifts are paid from the bot's Stars: so'm per Star it costs us, then the markup on top.
-    gift_star_price: int = Field(default=250, ge=1, le=100_000)
-    gift_markup_percent: int = Field(default=15, ge=0, le=500)
+    # Catalog prices for Stars, Premium and gifts: so'm one Star costs us, then the markup on top.
+    # STAR_PRICE / PRICE_MARKUP_PERCENT; the older GIFT_* names still work.
+    star_price: int = Field(
+        default=250, ge=1, le=100_000, validation_alias=AliasChoices("star_price", "gift_star_price")
+    )
+    markup_percent: int = Field(
+        default=15,
+        ge=0,
+        le=500,
+        validation_alias=AliasChoices("price_markup_percent", "markup_percent", "gift_markup_percent"),
+    )
     support_username: str | None = None
 
     # --- Anti-abuse ---------------------------------------------------------
