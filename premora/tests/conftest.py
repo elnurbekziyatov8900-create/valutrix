@@ -180,6 +180,7 @@ async def make_product(
     price: int = 120,
     stock: int | None = None,
     delivery: DeliveryMethod = DeliveryMethod.MANUAL,
+    fulfillment_data: dict[str, Any] | None = None,
 ) -> tuple[Product, ProductVariant]:
     products = ProductService(services.session)
     category_obj = await products.get_category_by_slug(category)
@@ -195,7 +196,7 @@ async def make_product(
         name="100 Stars",
         quantity=100,
         price=price,
-        fulfillment_data=None,
+        fulfillment_data=fulfillment_data,
         actor_id=ADMIN_ID,
     )
     if stock is not None:

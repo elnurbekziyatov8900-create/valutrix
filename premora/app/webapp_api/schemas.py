@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.config import SHOP_CURRENCY, Settings
-from app.database.models import Product, ProductCategory, User
+from app.database.models import Order, OrderStatus, Product, ProductCategory, User
 
 TOPUP_PRESETS = [20_000, 50_000, 100_000, 200_000, 500_000]
 
@@ -65,4 +65,39 @@ def category_json(category: ProductCategory, products: list[Product]) -> dict[st
             }
             for p in products
         ],
+    }
+
+
+CUSTOMER_STATUS = {
+    OrderStatus.PENDING: "pending",
+    OrderStatus.WAITING_FOR_PAYMENT: "pending",
+    OrderStatus.PAID: "processing",
+    OrderStatus.PROCESSING: "processing",
+    OrderStatus.FAILED: "processing",  # an operator finishes it; the customer just waits
+    OrderStatus.DELIVERED: "delivered",
+    OrderStatus.CANCELLED: "cancelled",
+    OrderStatus.REFUNDED: "refunded",
+}
+
+
+def _iso(value: Any) -> str | None:
+    return value.isoformat() if value is not None else None
+
+
+def order_json(order: Order) -> dict[str, Any]:
+    item = order.item
+    is_gift = order.recipient_user_id != order.user_id
+    return {
+        "id": order.public_id,
+        "status": CUSTOMER_STATUS[order.status],
+        "product": item.product_name,
+        "variant": item.variant_name,
+        "quantity": item.quantity,
+        "subtotal": order.subtotal_amount,
+        "discount": order.discount_amount,
+        "total": order.total_amount,
+        "recipient": f"@{order.recipient_username}" if is_gift and order.recipient_username else None,
+        "created_at": _iso(order.created_at),
+        "paid_at": _iso(order.paid_at),
+        "delivered_at": _iso(order.delivered_at),
     }

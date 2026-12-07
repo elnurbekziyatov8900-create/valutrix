@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import asyncio
+from collections.abc import Coroutine
+from dataclasses import dataclass, field
 from functools import cached_property
+from typing import Any
 
 from aiogram import Bot
 from redis.asyncio import Redis
@@ -21,6 +24,7 @@ from app.services.notification_service import NotificationService
 from app.services.order_service import OrderService
 from app.services.payment_service import PaymentGateway, PaymentService
 from app.services.product_service import ProductService
+from app.services.purchase_service import PurchaseService
 from app.services.referral_service import ReferralService
 from app.services.settings_service import SettingsCache, SettingsService
 from app.services.stats_service import StatsService
@@ -46,6 +50,14 @@ class AppContext:
     notifier: NotificationService
     settings_cache: SettingsCache
     redis: Redis | None = None
+    # Strong references to fire-and-forget jobs (e.g. delivery after a Mini App purchase).
+    background_tasks: set[asyncio.Task[None]] = field(default_factory=set)
+
+    def spawn(self, coro: Coroutine[Any, Any, None]) -> asyncio.Task[None]:
+        task = asyncio.create_task(coro)
+        self.background_tasks.add(task)
+        task.add_done_callback(self.background_tasks.discard)
+        return task
 
 
 class Services:
@@ -84,6 +96,10 @@ class Services:
             topup_options=s.wallet_topup_options,
             max_topup=s.wallet_max_topup,
         )
+
+    @cached_property
+    def purchase(self) -> PurchaseService:
+        return PurchaseService(self.session, orders=self.orders, payments=self.payments)
 
     @cached_property
     def wallet(self) -> WalletService:

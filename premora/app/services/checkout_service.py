@@ -74,9 +74,10 @@ class CheckoutService:
                 f"🛎 <b>New order — manual fulfillment required</b>\n{summary}", order_admin_kb(order)
             )
         else:
+            # The customer only sees "in progress": an operator finishes the delivery by hand.
             await self.notifier.to_user(
                 user.user_id,
-                t("fulfillment.failed", order_id=order.public_id),
+                t("fulfillment.manual", order_id=order.public_id),
                 order_notice_kb(t, order.public_id),
             )
             await self.notifier.to_admins(

@@ -22,6 +22,10 @@ class OrderRepository(BaseRepository):
             stmt = stmt.with_for_update(of=Order).execution_options(populate_existing=True)
         return (await self.session.execute(stmt)).scalar_one_or_none()
 
+    async def get_by_idempotency_key(self, key: str) -> Order | None:
+        stmt = select(Order).where(Order.idempotency_key == key)
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
     async def find_open_for_variant(self, user_id: int, variant_id: int, now: datetime) -> Order | None:
         stmt = (
             select(Order)

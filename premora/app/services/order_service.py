@@ -90,10 +90,19 @@ class OrderService:
         self.max_open_orders = max_open_orders
 
     # --- creation ------------------------------------------------------------
-    async def create_order(self, user_id: int, variant_id: int, *, sales_enabled: bool = True) -> Order:
+    async def create_order(
+        self,
+        user_id: int,
+        variant_id: int,
+        *,
+        sales_enabled: bool = True,
+        idempotency_key: str | None = None,
+    ) -> Order:
         """Create (or reuse) a PENDING order for one product variant.
 
-        The user row is locked so double taps on *Buy Now* never create two orders.
+        The user row is locked so double taps on *Buy Now* never create two orders. With an explicit
+        ``idempotency_key`` (Mini App checkout) the order for that key is returned instead of reusing
+        any open order for the same variant.
         """
         if not sales_enabled:
             raise SalesDisabledError("sales disabled")
@@ -101,7 +110,10 @@ class OrderService:
         if user is None:
             raise NotFoundError("user")
         now = utcnow()
-        existing = await self.orders.find_open_for_variant(user_id, variant_id, now)
+        if idempotency_key is not None:
+            existing = await self.orders.get_by_idempotency_key(idempotency_key)
+        else:
+            existing = await self.orders.find_open_for_variant(user_id, variant_id, now)
         if existing is not None:
             await self.session.commit()
             return existing
@@ -123,7 +135,7 @@ class OrderService:
             recipient_user_id=user.user_id,
             recipient_username=user.username,
             expires_at=now + self.expiry,
-            idempotency_key=f"u{user_id}:v{variant_id}:{int(now.timestamp()) // 5}",
+            idempotency_key=idempotency_key or f"u{user_id}:v{variant_id}:{int(now.timestamp()) // 5}",
             items=[
                 OrderItem(
                     product_id=product.id,
@@ -145,7 +157,10 @@ class OrderService:
                 self.session.add(order)
         except IntegrityError:
             # Same idempotency key in the same 5s window: return the order created by the twin request.
-            again = await self.orders.find_open_for_variant(user_id, variant_id, utcnow())
+            if idempotency_key is not None:
+                again = await self.orders.get_by_idempotency_key(idempotency_key)
+            else:
+                again = await self.orders.find_open_for_variant(user_id, variant_id, utcnow())
             await self.session.commit()
             if again is None:
                 raise
@@ -214,6 +229,21 @@ class OrderService:
         order.discount_code_id = None
         order.discount_amount = 0
         order.total_amount = order.subtotal_amount
+        await self._invalidate_pending_payments(order)
+        await self.session.commit()
+        return order
+
+    async def set_known_recipient(
+        self, public_id: str, user_id: int, *, recipient_user_id: int, recipient_username: str | None
+    ) -> Order:
+        """Gift to a PREMORA user: their user_id is known, so automatic delivery stays possible."""
+        order = await self._get_open_order(public_id, user_id)
+        order.recipient_user_id = recipient_user_id
+        order.recipient_username = recipient_username
+        if order.item.product_id is not None:
+            product = await CatalogRepository(self.session).get_product(order.item.product_id)
+            if product is not None:
+                order.item.delivery_method = product.delivery_method
         await self._invalidate_pending_payments(order)
         await self.session.commit()
         return order
