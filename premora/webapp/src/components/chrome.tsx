@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { errorMessage, useT } from "../lib/i18n";
 import { haptics } from "../lib/haptics";
 import { navigate, type RouteName } from "../lib/router";
+import { winterOn } from "../lib/season";
 import { BOT_USERNAME } from "../lib/telegram";
 import s from "./chrome.module.css";
 import { Button, Illustration, Message } from "./ui";
@@ -149,19 +150,20 @@ export function useToast() {
 
 /* ---------- Confetti (gold, on a successful purchase) ---------- */
 const CONFETTI_COLORS = ["#F7D794", "#E0A84E", "#FFE7A3", "#6D5BFF", "#FF7AA8"];
+/** In the winter season some pieces are snow. */
+const WINTER_CONFETTI = ["#F7D794", "#FFFFFF", "#BFE0FF", "#E0A84E", "#FF5D73"];
 
 export function Confetti({ run }: { run: boolean }) {
-  const pieces = useMemo(
-    () =>
-      Array.from({ length: 42 }, (_, i) => ({
-        left: Math.random() * 100,
-        delay: Math.random() * 0.35,
-        dx: `${(Math.random() - 0.5) * 160}px`,
-        rot: `${(Math.random() - 0.5) * 900}deg`,
-        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-      })),
-    [run],
-  );
+  const pieces = useMemo(() => {
+    const colors = winterOn() ? WINTER_CONFETTI : CONFETTI_COLORS;
+    return Array.from({ length: 42 }, (_, i) => ({
+      left: Math.random() * 100,
+      delay: Math.random() * 0.35,
+      dx: `${(Math.random() - 0.5) * 160}px`,
+      rot: `${(Math.random() - 0.5) * 900}deg`,
+      color: colors[i % colors.length],
+    }));
+  }, [run]);
   if (!run || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return null;
   return createPortal(
     <div className={s.confetti} aria-hidden>

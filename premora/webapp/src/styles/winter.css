@@ -1,0 +1,41 @@
+/* Winter / New Year season: set by main.tsx as <html data-season="winter"> (1 Dec – 14 Jan). */
+[data-season="winter"] {
+  --bg: #070b17;
+  --bg-elevated: #0e1526;
+  --surface: rgba(200, 228, 255, 0.045);
+  --surface-strong: rgba(200, 228, 255, 0.08);
+  --border: rgba(200, 228, 255, 0.09);
+  --border-strong: rgba(200, 228, 255, 0.16);
+  --muted: #95a0b8;
+  --faint: #66708a;
+  --ice: #9fd4ff;
+  --frost: rgba(143, 200, 255, 0.14);
+
+  /* Snow lying on the top edge of a surface; stretched to the element's width. */
+  --snow-cap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath fill='%23bcd6f0' d='M0 7.5Q0 1.5 8 1.5H192Q200 1.5 200 7.5Q194 10.5 186 8.5Q176 13.5 164 9.5Q150 12.5 138 8.5Q124 14 108 9.5Q92 12.5 80 8.5Q64 13.5 50 9.5Q36 12.5 24 8.5Q12 11.5 0 7.5Z'/%3E%3Cpath fill='%23ffffff' d='M0 6Q0 0 8 0H192Q200 0 200 6Q194 9 186 7Q176 12 164 8Q150 11 138 7Q124 12.5 108 8Q92 11 80 7Q64 12 50 8Q36 11 24 7Q12 10 0 6Z'/%3E%3C/svg%3E");
+}
+
+[data-season="winter"][data-theme="light"] {
+  --bg: #f3f7fb;
+  --bg-elevated: #ffffff;
+  --surface: rgba(20, 50, 90, 0.035);
+  --surface-strong: rgba(20, 50, 90, 0.065);
+  --border: rgba(20, 50, 90, 0.08);
+  --border-strong: rgba(20, 50, 90, 0.14);
+  --muted: #5f6879;
+  --faint: #959cad;
+  --ice: #2f6fae;
+  --frost: rgba(47, 111, 174, 0.12);
+}
+
+/* A cold aurora instead of the warm light spots. */
+[data-season="winter"] body::before {
+  background:
+    radial-gradient(60vmax 26vmax at 12% -4%, rgba(61, 220, 170, 0.13), transparent 70%),
+    radial-gradient(50vmax 30vmax at 88% 0%, rgba(109, 91, 255, 0.15), transparent 70%),
+    radial-gradient(44vmax 40vmax at 50% 112%, rgba(143, 200, 255, 0.08), transparent 70%);
+}
+
+[data-season="winter"][data-theme="light"] body::before {
+  opacity: 0.7;
+}

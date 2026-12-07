@@ -3,12 +3,14 @@ import { ArrowRight, Wallet } from "lucide-react";
 import { ErrorCard } from "../components/chrome";
 import { OrderItem, VariantCard } from "../components/cards";
 import { Button, Illustration, illustrationFor, Skeleton } from "../components/ui";
+import { Garland, NewYearCountdown } from "../components/winter";
 import { getCatalog, listOrders, type Order } from "../lib/api";
 import { allVariants, categoryTitle, cheapest } from "../lib/catalog";
 import { groupDigits } from "../lib/format";
 import { useT } from "../lib/i18n";
 import { useMe } from "../lib/me";
 import { navigate } from "../lib/router";
+import { winterOn } from "../lib/season";
 import { telegramUser } from "../lib/telegram";
 import { useApi } from "../lib/useApi";
 import s from "../styles/shop.module.css";
@@ -32,6 +34,7 @@ export default function Home() {
   const catalog = useApi("catalog", getCatalog);
   const recent = useApi("orders:recent", recentOrders);
   const name = me.first_name ?? telegramUser()?.first_name ?? me.username ?? "PREMORA";
+  const winter = winterOn();
   const popular = catalog.data ? allVariants(catalog.data).filter((ref) => ref.variant.popular) : [];
 
   return (
@@ -50,15 +53,17 @@ export default function Home() {
         </button>
       </header>
 
-      <section className={s.hero}>
+      <section className={winter ? `${s.hero} ${s.heroWinter}` : s.hero}>
+        {winter && <Garland />}
         <span className={s.heroArt} aria-hidden>
           <Illustration kind="premium" size={86} />
           <Illustration kind="stars" size={96} />
         </span>
-        <h1>{t("home.hero_title")}</h1>
-        <p>{t("home.hero_text")}</p>
+        {winter && <NewYearCountdown />}
+        <h1>{t(winter ? "winter.hero_title" : "home.hero_title")}</h1>
+        <p>{t(winter ? "winter.hero_text" : "home.hero_text")}</p>
         <Button className={s.heroCta} size="small" icon={<ArrowRight size={16} aria-hidden />} onClick={() => navigate("/catalog")}>
-          {t("home.hero_cta")}
+          {t(winter ? "winter.hero_cta" : "home.hero_cta")}
         </Button>
       </section>
 
