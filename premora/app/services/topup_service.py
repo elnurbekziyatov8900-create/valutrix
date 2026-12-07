@@ -27,6 +27,7 @@ from app.database.repositories import UserRepository
 from app.i18n import Translator
 from app.logger import get_logger
 from app.payments import CardTransferProvider, TopupInstructions, TopupProvider
+from app.payments.click import ClickProvider
 from app.payments.payme import PaymeProvider
 from app.services.audit_service import AuditService
 from app.services.errors import NotFoundError, PremoraError, ValidationError
@@ -60,7 +61,12 @@ class TopupService:
         return self._values
 
     def providers(self) -> dict[PaymentMethod, TopupProvider]:
-        providers: list[TopupProvider] = [CardTransferProvider(), PaymeProvider(self.ctx.settings)]
+        settings = self.ctx.settings
+        providers: list[TopupProvider] = [
+            CardTransferProvider(),
+            PaymeProvider(settings),
+            ClickProvider(settings),
+        ]
         return {p.method: p for p in providers}
 
     async def enabled_methods(self) -> list[PaymentMethod]:

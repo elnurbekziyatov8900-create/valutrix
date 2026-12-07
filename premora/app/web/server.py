@@ -15,6 +15,7 @@ from sqlalchemy import text
 
 from app.config import SUPPORTED_LANGUAGES
 from app.logger import get_logger
+from app.payments.click import ClickProvider, click_complete, click_prepare
 from app.payments.payme import payme_webhook
 from app.services.container import AppContext, Services
 from app.utils.text import is_valid_code
@@ -115,5 +116,8 @@ def build_web_app(ctx: AppContext) -> web.Application:
         app.router.add_get("/api/v1/link", link)
     if ctx.settings.payme_merchant_id and ctx.settings.payme_key:
         app.router.add_post("/payments/payme", payme_webhook)
+    if ClickProvider(ctx.settings).enabled({}):
+        app.router.add_post("/payments/click/prepare", click_prepare)
+        app.router.add_post("/payments/click/complete", click_complete)
     setup_webapp_api(app)
     return app
