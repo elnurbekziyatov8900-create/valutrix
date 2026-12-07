@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="p1" x1="20" y1="20" x2="100" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C3B8FF"/>
+      <stop offset=".45" stop-color="#7B68FF"/>
+      <stop offset="1" stop-color="#2F6BFF"/>
+    </linearGradient>
+    <linearGradient id="p2" x1="60" y1="30" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="p3" cx="0" cy="0" r="1" gradientTransform="translate(60 62) scale(52)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7B68FF" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#7B68FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="60" cy="62" r="52" fill="url(#p3)"/>
+  <path d="M40 26h40l20 22-40 50-40-50 20-22Z" fill="url(#p1)"/>
+  <path d="M40 26 50 48h20l10-22H40Z" fill="#fff" opacity=".18"/>
+  <path d="M20 48h80L60 98 20 48Z" fill="#1B1650" opacity=".18"/>
+  <path d="M50 48 60 98 70 48H50Z" fill="#fff" opacity=".12"/>
+  <path d="M60 36c1 6.6 3.4 9 10 10-6.6 1-9 3.4-10 10-1-6.6-3.4-9-10-10 6.6-1 9-3.4 10-10Z" fill="url(#p2)"/>
+  <path d="M98 16l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5 1.5-4Z" fill="#C3B8FF"/>
+  <circle cx="18" cy="30" r="2.4" fill="#C3B8FF" opacity=".8"/>
+  <circle cx="102" cy="88" r="2" fill="#C3B8FF" opacity=".6"/>
+</svg>

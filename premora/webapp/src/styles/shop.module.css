@@ -1,0 +1,360 @@
+/* Home, Catalog, Checkout, OrderDetail. */
+
+/* ---------- Home ---------- */
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--on-gold);
+  background: var(--gold-gradient);
+  box-shadow: var(--shadow-gold);
+}
+
+.hello {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hello strong {
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hello span {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  font-weight: 800;
+}
+
+.balancePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border-strong);
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.balancePill svg {
+  color: var(--gold-2);
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: var(--space-6) var(--space-5);
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(109, 91, 255, 0.55) 0%, transparent 60%),
+    radial-gradient(90% 80% at 0% 100%, rgba(224, 168, 78, 0.35) 0%, transparent 60%),
+    linear-gradient(160deg, #191626 0%, #0f0e17 100%);
+  border: 1px solid rgba(247, 215, 148, 0.22);
+  box-shadow: var(--shadow);
+  color: #f4f1ea;
+}
+
+.heroArt {
+  position: absolute;
+  right: -6px;
+  top: 8px;
+  display: flex;
+  opacity: 0.95;
+  pointer-events: none;
+}
+
+.heroArt img:nth-child(2) {
+  margin-left: -26px;
+  margin-top: 30px;
+}
+
+.hero h1 {
+  max-width: 70%;
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.hero p {
+  max-width: 78%;
+  font-size: 14px;
+  color: rgba(244, 241, 234, 0.72);
+}
+
+.heroCta {
+  align-self: flex-start;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+.tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  color: #fff;
+  box-shadow: var(--shadow);
+  transition: transform var(--duration) var(--ease);
+}
+
+.tile:active {
+  transform: scale(0.97);
+}
+
+.tile img {
+  align-self: flex-end;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
+}
+
+.tileTitle {
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.15;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+}
+
+.tileFrom {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.88;
+}
+
+.scroller {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 calc(var(--space-4) * -1);
+  padding: 2px var(--space-4) var(--space-2);
+  scrollbar-width: none;
+}
+
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.scroller > * {
+  scroll-snap-align: start;
+  flex: 0 0 148px;
+}
+
+/* ---------- Variant card ---------- */
+.variant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: left;
+  min-height: 150px;
+  position: relative;
+}
+
+.variantTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-height: 40px;
+}
+
+.variantBig {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.variantSmall {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.variantPrice {
+  margin-top: auto;
+  font-weight: 800;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+}
+
+.categoryHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.categoryHead p {
+  font-size: 13px;
+}
+
+/* ---------- Order list item ---------- */
+.orderItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
+  width: 100%;
+}
+
+.orderMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.orderMain strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orderMeta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.orderSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ---------- Checkout ---------- */
+.product {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.productBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.productBody h2 {
+  font-size: 20px;
+}
+
+.productBody p {
+  font-size: 13px;
+}
+
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.totalRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--border-strong);
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.discount {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.short {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+/* ---------- Order detail ---------- */
+.resultHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding: var(--space-4) 0 var(--space-2);
+}
+
+.resultIcon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold-gradient);
+  color: var(--on-gold);
+  box-shadow: var(--shadow-gold);
+  animation: pop 420ms var(--ease) both;
+}
+
+.resultActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+  }
+}
+
+.orderTitle {
+  font-size: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
