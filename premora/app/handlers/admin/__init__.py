@@ -10,6 +10,7 @@ from app.handlers.admin import (
     dashboard,
     discounts,
     orders,
+    payments,
     products,
     referrals,
     settings,
@@ -37,6 +38,7 @@ def build_admin_router() -> Router:
         referrals,
         discounts,
         settings,
+        payments,
         tickets,
     ):
         router.include_router(module.router)
