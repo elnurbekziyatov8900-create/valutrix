@@ -15,6 +15,7 @@ from sqlalchemy import text
 
 from app.config import SUPPORTED_LANGUAGES
 from app.logger import get_logger
+from app.payments.payme import payme_webhook
 from app.services.container import AppContext, Services
 from app.utils.text import is_valid_code
 from app.web.keys import API_READ_LIMITER, API_WRITE_LIMITER, CTX_KEY, LIMITER_KEY, RateLimiter
@@ -112,5 +113,7 @@ def build_web_app(ctx: AppContext) -> web.Application:
     if ctx.settings.partner_api_enabled:
         app.router.add_get("/api/v1/promo", promo)
         app.router.add_get("/api/v1/link", link)
+    if ctx.settings.payme_merchant_id and ctx.settings.payme_key:
+        app.router.add_post("/payments/payme", payme_webhook)
     setup_webapp_api(app)
     return app
