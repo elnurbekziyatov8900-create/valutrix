@@ -8,9 +8,9 @@ from aiogram.filters import ExceptionTypeFilter
 from aiogram.types import CallbackQuery, ErrorEvent, Message
 
 from app.i18n import Translator
-from app.keyboards.user import main_menu
+from app.keyboards.user import shop_kb
 from app.logger import get_logger
-from app.services.container import RequestState
+from app.services.container import RequestState, Services
 from app.services.errors import PremoraError
 
 log = get_logger(__name__)
@@ -56,5 +56,5 @@ async def outdated_callback(callback: CallbackQuery, t: Translator) -> None:
 
 
 @fallback_router.message(F.chat.type == "private")
-async def unknown_message(message: Message, t: Translator) -> None:
-    await message.answer(t("system.unknown"), reply_markup=main_menu(t))
+async def unknown_message(message: Message, services: Services, t: Translator) -> None:
+    await message.answer(t("system.unknown"), reply_markup=shop_kb(t, services.ctx.settings.webapp_url))

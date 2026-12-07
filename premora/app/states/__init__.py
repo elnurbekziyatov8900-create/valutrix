@@ -3,11 +3,6 @@ from __future__ import annotations
 from aiogram.fsm.state import State, StatesGroup
 
 
-class CheckoutStates(StatesGroup):
-    promo_code = State()
-    recipient = State()
-
-
 class SupportStates(StatesGroup):
     describe = State()
     reply = State()

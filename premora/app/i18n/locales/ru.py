@@ -8,16 +8,9 @@ TEXTS: dict[str, str] = {
     "menu.support": "🎧 Поддержка",
     "menu.about": "ℹ️ О PREMORA",
     "menu.placeholder": "Выберите раздел ниже 👇",
-    "welcome.new": (
-        "👑 <b>Добро пожаловать в PREMORA, {name}!</b>\n"
-        "<i>Premium Experience, Without Limits.</i>\n\n"
-        "Премиальные сервисы Telegram в одном месте:\n"
-        "💎 Telegram Premium · ⭐ Stars · 🎁 Подарки\n\n"
-        "⚡ Быстро   🔒 Безопасная оплата   🎧 Живая поддержка\n\n"
-        "Выберите раздел в меню ниже, чтобы начать 👇"
-    ),
-    "welcome.back": "👑 <b>С возвращением, {name}!</b>\n\nЧто вас интересует сегодня? Выберите раздел 👇",
-    "home": "👑 <b>PREMORA</b> — главное меню\n\nВыберите раздел ниже 👇",
+    "welcome.new": "👑 <b>Добро пожаловать в PREMORA, {name}!</b>\n<i>Premium Experience, Without Limits.</i>\n\nTelegram Premium, Stars и подарки — себе или другу, в пару касаний.\n\n⚡ Быстрая выдача   🔒 Безопасная оплата   🎧 Живая поддержка\n\nНажмите кнопку ниже, чтобы открыть магазин 👇",
+    "welcome.back": "👑 <b>С возвращением, {name}!</b>\n\nМагазин открывается в одно касание 👇",
+    "home": "👑 <b>PREMORA</b>\n\nНажмите кнопку ниже, чтобы открыть магазин 👇",
     "btn.back": "🔙 Назад",
     "btn.main_menu": "🏠 Главное меню",
     "btn.cancel": "✖️ Отмена",
@@ -227,13 +220,13 @@ TEXTS: dict[str, str] = {
     "error.order_state": "ℹ️ Этот заказ уже нельзя изменить.",
     "error.order_expired": "⌛ Срок заказа истёк. Создайте новый.",
     "error.too_many_orders": "ℹ️ У вас слишком много неоплаченных заказов. Оплатите или отмените один в 📦 Мои заказы.",
-    "error.insufficient_balance": "👛 Недостаточно средств ({balance}). Пополните кошелёк или оплатите через Telegram Stars.",
+    "error.insufficient_balance": "👛 Недостаточно средств ({balance}). Сначала пополните кошелёк.",
     "error.discount_invalid": "🎟 Промокод недействителен.",
     "error.discount_expired": "🎟 Срок действия промокода истёк.",
     "error.discount_exhausted": "🎟 Лимит промокода исчерпан.",
     "error.discount_used": "🎟 Вы уже использовали этот промокод.",
     "error.discount_not_applicable": "🎟 Этот промокод не действует для этого товара.",
-    "error.discount_min_amount": "🎟 Промокод действует для заказов от {amount} ⭐.",
+    "error.discount_min_amount": "🎟 Промокод действует для заказов от {amount}.",
     "error.payment_verification": "⚠️ Не удалось проверить платёж. Напишите в /paysupport.",
     "error.payment_unknown": "Этот счёт больше не действителен. Создайте новый заказ.",
     "error.payment_not_pending": "Этот счёт уже оплачен или отменён.",
@@ -253,4 +246,7 @@ TEXTS: dict[str, str] = {
     "error.receipt_failed": "Не удалось отправить чек нашей команде. Попробуйте ещё раз.",
     "error.receipt_too_large": "Файл слишком большой (максимум 10 МБ).",
     "error.receipt_not_image": "Загрузите фото или скриншот чека (JPG, PNG или WEBP).",
+    "start.open_shop": "🛍 Открыть магазин",
+    "btn.help": "💬 Помощь",
+    "btn.open_order": "📦 Открыть заказ",
 }

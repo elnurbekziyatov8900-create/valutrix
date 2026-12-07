@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from aiogram import Dispatcher
-from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage
+from aiogram.methods import AnswerCallbackQuery
 from aiogram.types import CallbackQuery, Chat, Message, Update
 from aiogram.types import User as TgUser
 from aiohttp.test_utils import TestClient, TestServer
@@ -91,31 +91,9 @@ async def test_start_with_referral_through_dispatcher(
         assert user.language_code == "uz"
         assert source is not None and user.referral_source_id == source.id
 
-    sent = [m for m in bot_session.requests if isinstance(m, SendMessage)]
-    assert sent, "the bot must answer /start"
-    assert any("PREMORA" in (m.text or "") for m in sent)
-
-
-async def test_catalog_navigation_callback(
-    ctx: AppContext, bot_session: RecordingSession, dispatcher: Dispatcher
-) -> None:
-    from app.keyboards.callbacks import NavCB
-
-    dp = dispatcher
-    await dp.feed_update(ctx.bot, _start_update(778, None))
-    user = TgUser(id=778, is_bot=False, first_name="Zarina", language_code="en")
-    msg = Message(
-        message_id=50, date=datetime.now(UTC), chat=Chat(id=778, type="private"), from_user=user, text="menu"
-    )
-    update = Update(
-        update_id=2,
-        callback_query=CallbackQuery(
-            id="cb1", from_user=user, chat_instance="ci", message=msg, data=NavCB(action="all").pack()
-        ),
-    )
-    await dp.feed_update(ctx.bot, update)
-    assert any(isinstance(m, (EditMessageText, SendMessage)) for m in bot_session.requests[-3:])
-    assert any(isinstance(m, AnswerCallbackQuery) for m in bot_session.requests)
+    photos = bot_session.sent_photos()
+    assert photos, "the bot must answer /start"
+    assert "PREMORA" in (photos[-1].caption or "")
 
 
 async def test_non_admin_cannot_open_admin_panel(
@@ -157,7 +135,7 @@ async def test_non_admin_cannot_open_admin_panel(
 async def test_domain_errors_are_translated(
     ctx: AppContext, bot_session: RecordingSession, dispatcher: Dispatcher
 ) -> None:
-    from app.keyboards.callbacks import OrderCB
+    from app.keyboards.callbacks import SupportCB
 
     await dispatcher.feed_update(ctx.bot, _start_update(779, None))  # registers an Uzbek-speaking user
     user = TgUser(id=779, is_bot=False, first_name="Zarina", language_code="uz")
@@ -172,7 +150,7 @@ async def test_domain_errors_are_translated(
             from_user=user,
             chat_instance="ci",
             message=msg,
-            data=OrderCB(action="cancel", order_id="PRM-NOPE123").pack(),
+            data=SupportCB(action="order", order_id="PRM-NOPE123").pack(),
         ),
     )
     await dispatcher.feed_update(ctx.bot, update)

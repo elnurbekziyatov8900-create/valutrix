@@ -10,18 +10,9 @@ TEXTS: dict[str, str] = {
     "menu.about": "ℹ️ About PREMORA",
     "menu.placeholder": "Choose a section below 👇",
     # --- welcome ------------------------------------------------------------
-    "welcome.new": (
-        "👑 <b>Welcome to PREMORA, {name}!</b>\n"
-        "<i>Premium Experience, Without Limits.</i>\n\n"
-        "Your destination for premium Telegram services:\n"
-        "💎 Telegram Premium · ⭐ Stars · 🎁 Gifts\n\n"
-        "⚡ Fast service   🔒 Secure payments   🎧 Real support\n\n"
-        "Pick a section from the menu below to get started 👇"
-    ),
-    "welcome.back": (
-        "👑 <b>Welcome back, {name}!</b>\n\nWhat would you like today? Choose a section below 👇"
-    ),
-    "home": "👑 <b>PREMORA</b> — main menu\n\nChoose a section below 👇",
+    "welcome.new": "👑 <b>Welcome to PREMORA, {name}!</b>\n<i>Premium Experience, Without Limits.</i>\n\nTelegram Premium, Stars and gifts — for you or a friend, in a few taps.\n\n⚡ Fast delivery   🔒 Secure payments   🎧 Real support\n\nTap the button below to open the shop 👇",
+    "welcome.back": "👑 <b>Welcome back, {name}!</b>\n\nThe shop opens in one tap 👇",
+    "home": "👑 <b>PREMORA</b>\n\nTap the button below to open the shop 👇",
     # --- common buttons -----------------------------------------------------
     "btn.back": "🔙 Back",
     "btn.main_menu": "🏠 Main Menu",
@@ -243,13 +234,13 @@ TEXTS: dict[str, str] = {
     "error.order_state": "ℹ️ This order can't be changed anymore.",
     "error.order_expired": "⌛ This order has expired. Please create a new one.",
     "error.too_many_orders": "ℹ️ You have too many unpaid orders. Pay or cancel one in 📦 My Orders.",
-    "error.insufficient_balance": "👛 Not enough balance ({balance}). Top up your wallet or pay with Telegram Stars.",
+    "error.insufficient_balance": "👛 Not enough balance ({balance}). Top up your wallet first.",
     "error.discount_invalid": "🎟 This promo code is not valid.",
     "error.discount_expired": "🎟 This promo code has expired.",
     "error.discount_exhausted": "🎟 This promo code has been fully used.",
     "error.discount_used": "🎟 You've already used this promo code.",
     "error.discount_not_applicable": "🎟 This promo code doesn't apply to this product.",
-    "error.discount_min_amount": "🎟 This promo code requires an order of at least {amount} ⭐.",
+    "error.discount_min_amount": "🎟 This promo code requires an order of at least {amount}.",
     "error.payment_verification": "⚠️ We couldn't verify this payment. Please contact /paysupport.",
     "error.payment_unknown": "This invoice is not valid anymore. Please create a new order.",
     "error.payment_not_pending": "This invoice was already paid or cancelled.",
@@ -282,4 +273,7 @@ TEXTS: dict[str, str] = {
     "error.receipt_failed": "We could not deliver your receipt to our team. Please try again.",
     "error.receipt_too_large": "The file is too large (max 10 MB).",
     "error.receipt_not_image": "Please upload a photo or screenshot of the receipt (JPG, PNG or WEBP).",
+    "start.open_shop": "🛍 Open the shop",
+    "btn.help": "💬 Help",
+    "btn.open_order": "📦 View order",
 }

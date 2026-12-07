@@ -6,39 +6,7 @@ from aiogram.filters.callback_data import CallbackData
 
 
 class NavCB(CallbackData, prefix="nav"):
-    action: str  # home | all | about | lang
-
-
-class CategoryCB(CallbackData, prefix="cat"):
-    category_id: int
-
-
-class ProductCB(CallbackData, prefix="prd"):
-    product_id: int
-
-
-class VariantCB(CallbackData, prefix="var"):
-    variant_id: int
-
-
-class BuyCB(CallbackData, prefix="buy"):
-    variant_id: int
-
-
-class OrderCB(CallbackData, prefix="ord"):
-    # view | stars | wallet | cancel | promo | unpromo | recip | recipme | support
-    action: str
-    order_id: str
-
-
-class OrdersListCB(CallbackData, prefix="ols"):
-    group: str
-    page: int = 0
-
-
-class WalletCB(CallbackData, prefix="wal"):
-    action: str  # home | topup | amount | history
-    amount: int = 0
+    action: str  # home | support | lang
 
 
 class SupportCB(CallbackData, prefix="sup"):

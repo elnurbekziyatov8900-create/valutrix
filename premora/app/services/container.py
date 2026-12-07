@@ -89,14 +89,7 @@ class Services:
 
     @cached_property
     def payments(self) -> PaymentService:
-        s = self.ctx.settings
-        return PaymentService(
-            self.session,
-            self.ctx.gateway,
-            bot_username=s.bot_username,
-            topup_options=s.wallet_topup_options,
-            max_topup=s.wallet_max_topup,
-        )
+        return PaymentService(self.session, self.ctx.gateway, bot_username=self.ctx.settings.bot_username)
 
     @cached_property
     def purchase(self) -> PurchaseService:
@@ -144,4 +137,6 @@ class Services:
 
     @cached_property
     def checkout(self) -> CheckoutService:
-        return CheckoutService(self.session, self.ctx.registry, self.ctx.notifier)
+        return CheckoutService(
+            self.session, self.ctx.registry, self.ctx.notifier, self.ctx.settings.webapp_url
+        )

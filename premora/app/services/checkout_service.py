@@ -20,10 +20,12 @@ class CheckoutService:
         session: AsyncSession,
         registry: FulfillmentRegistry,
         notifier: NotificationService,
+        webapp_url: str | None = None,
     ) -> None:
         self.session = session
         self.registry = registry
         self.notifier = notifier
+        self.webapp_url = webapp_url
 
     async def after_order_paid(self, order: Order, user: User, *, auto_enabled: bool) -> None:
         t = Translator(user.language_code)
@@ -61,14 +63,14 @@ class CheckoutService:
                     product=esc(item.product_name),
                     variant=esc(item.variant_name),
                 ),
-                order_notice_kb(t, order.public_id),
+                order_notice_kb(t, order.public_id, self.webapp_url),
             )
             await self.notifier.to_admins(f"✅ <b>Auto-delivered</b>\n{summary}")
         elif result.status is FulfillmentStatus.MANUAL:
             await self.notifier.to_user(
                 user.user_id,
                 t("fulfillment.manual", order_id=order.public_id),
-                order_notice_kb(t, order.public_id),
+                order_notice_kb(t, order.public_id, self.webapp_url),
             )
             await self.notifier.to_admins(
                 f"🛎 <b>New order — manual fulfillment required</b>\n{summary}", order_admin_kb(order)
@@ -78,7 +80,7 @@ class CheckoutService:
             await self.notifier.to_user(
                 user.user_id,
                 t("fulfillment.manual", order_id=order.public_id),
-                order_notice_kb(t, order.public_id),
+                order_notice_kb(t, order.public_id, self.webapp_url),
             )
             await self.notifier.to_admins(
                 f"⚠️ <b>Delivery failed</b>\n{summary}\n❗ {esc(result.detail)}", order_admin_kb(order)

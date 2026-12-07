@@ -72,12 +72,7 @@ async def test_support_rejects_foreign_order_and_limits_tickets(services: Servic
 
 async def test_manual_fulfillment_never_fakes_delivery(services: Services) -> None:
     await register(services, 1)
-    topup = await services.payments.create_topup_invoice(1, 250)
-    from app.services.payment_service import SuccessfulPaymentData
-
-    await services.payments.process_successful_payment(
-        1, SuccessfulPaymentData("XTR", 250, topup.payment_public_id, "c1")
-    )
+    await services.wallet.adjust(1, 250, reason="test funds", actor_id=ADMIN_ID)
     _, variant = await make_product(services, price=100)
     order = await services.orders.create_order(1, variant.id)
     await services.payments.pay_with_wallet(order.public_id, 1)

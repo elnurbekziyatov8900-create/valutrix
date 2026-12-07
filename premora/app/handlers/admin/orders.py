@@ -160,7 +160,9 @@ async def _notify_customer(services: Services, order: Order, key: str, **params:
     customer = await services.users.get(order.user_id)
     t = Translator(customer.language_code)
     await services.ctx.notifier.to_user(
-        customer.user_id, t(key, order_id=order.public_id, **params), order_notice_kb(t, order.public_id)
+        customer.user_id,
+        t(key, order_id=order.public_id, **params),
+        order_notice_kb(t, order.public_id, services.ctx.settings.webapp_url),
     )
 
 

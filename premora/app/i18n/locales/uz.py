@@ -8,16 +8,9 @@ TEXTS: dict[str, str] = {
     "menu.support": "🎧 Yordam",
     "menu.about": "ℹ️ PREMORA haqida",
     "menu.placeholder": "Quyidagi bo'limni tanlang 👇",
-    "welcome.new": (
-        "👑 <b>PREMORA'ga xush kelibsiz, {name}!</b>\n"
-        "<i>Premium Experience, Without Limits.</i>\n\n"
-        "Premium Telegram xizmatlari bir joyda:\n"
-        "💎 Telegram Premium · ⭐ Stars · 🎁 Sovg'alar\n\n"
-        "⚡ Tezkor xizmat   🔒 Xavfsiz to'lov   🎧 Haqiqiy yordam\n\n"
-        "Boshlash uchun quyidagi menyudan bo'lim tanlang 👇"
-    ),
-    "welcome.back": "👑 <b>Qaytganingizdan xursandmiz, {name}!</b>\n\nBugun nima kerak? Bo'limni tanlang 👇",
-    "home": "👑 <b>PREMORA</b> — asosiy menyu\n\nQuyidagi bo'limni tanlang 👇",
+    "welcome.new": "👑 <b>PREMORA'ga xush kelibsiz, {name}!</b>\n<i>Premium Experience, Without Limits.</i>\n\nTelegram Premium, Stars va sovg'alar — o'zingizga yoki do'stingizga, bir necha bosishda.\n\n⚡ Tezkor yetkazish   🔒 Xavfsiz to'lov   🎧 Haqiqiy yordam\n\nDo'konni ochish uchun quyidagi tugmani bosing 👇",
+    "welcome.back": "👑 <b>Qaytganingizdan xursandmiz, {name}!</b>\n\nDo'kon bir bosishda ochiladi 👇",
+    "home": "👑 <b>PREMORA</b>\n\nDo'konni ochish uchun quyidagi tugmani bosing 👇",
     "btn.back": "🔙 Orqaga",
     "btn.main_menu": "🏠 Asosiy menyu",
     "btn.cancel": "✖️ Bekor qilish",
@@ -228,13 +221,13 @@ TEXTS: dict[str, str] = {
     "error.order_state": "ℹ️ Bu buyurtmani endi o'zgartirib bo'lmaydi.",
     "error.order_expired": "⌛ Buyurtma muddati o'tgan. Iltimos, yangisini yarating.",
     "error.too_many_orders": "ℹ️ To'lanmagan buyurtmalaringiz juda ko'p. 📦 Buyurtmalarim bo'limida birini to'lang yoki bekor qiling.",
-    "error.insufficient_balance": "👛 Balans yetarli emas ({balance}). Hamyonni to'ldiring yoki Telegram Stars bilan to'lang.",
+    "error.insufficient_balance": "👛 Balans yetarli emas ({balance}). Avval hamyonni to'ldiring.",
     "error.discount_invalid": "🎟 Promokod noto'g'ri.",
     "error.discount_expired": "🎟 Promokod muddati tugagan.",
     "error.discount_exhausted": "🎟 Promokod limiti tugagan.",
     "error.discount_used": "🎟 Siz bu promokoddan allaqachon foydalangansiz.",
     "error.discount_not_applicable": "🎟 Bu promokod ushbu mahsulotga amal qilmaydi.",
-    "error.discount_min_amount": "🎟 Bu promokod kamida {amount} ⭐ lik buyurtma uchun.",
+    "error.discount_min_amount": "🎟 Bu promokod kamida {amount} lik buyurtma uchun.",
     "error.payment_verification": "⚠️ To'lovni tasdiqlab bo'lmadi. Iltimos, /paysupport ga yozing.",
     "error.payment_unknown": "Bu hisob endi amal qilmaydi. Iltimos, yangi buyurtma yarating.",
     "error.payment_not_pending": "Bu hisob allaqachon to'langan yoki bekor qilingan.",
@@ -254,4 +247,7 @@ TEXTS: dict[str, str] = {
     "error.receipt_failed": "Chekni jamoamizga yuborib bo'lmadi. Qayta urinib ko'ring.",
     "error.receipt_too_large": "Fayl juda katta (ko'pi bilan 10 MB).",
     "error.receipt_not_image": "Chekning rasmini yoki skrinshotini yuklang (JPG, PNG yoki WEBP).",
+    "start.open_shop": "🛍 Do'konni ochish",
+    "btn.help": "💬 Yordam",
+    "btn.open_order": "📦 Buyurtmani ko'rish",
 }

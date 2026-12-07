@@ -1,20 +1,37 @@
+"""/start: a banner with the welcome text and a button that opens the shop (the Mini App)."""
+
 from __future__ import annotations
+
+from pathlib import Path
 
 from aiogram import F, Router
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, FSInputFile, Message, ReplyKeyboardRemove
 
 from app.database.models import User
 from app.handlers.common import show
 from app.i18n import Translator
 from app.keyboards.callbacks import LangCB, NavCB
-from app.keyboards.user import language_kb, main_menu
+from app.keyboards.user import language_kb, shop_kb
 from app.services.container import Services
 from app.utils.text import esc
 
 router = Router(name="start")
 router.message.filter(F.chat.type == "private")
+
+BANNER_PATH = Path(__file__).resolve().parent.parent / "assets" / "banner.jpg"
+
+
+async def send_shop_home(message: Message, services: Services, user: User, t: Translator, key: str) -> None:
+    """The banner photo with the welcome text and the shop keyboard."""
+    banner = await services.config.get("welcome_banner")
+    photo: str | FSInputFile = banner if isinstance(banner, str) and banner else FSInputFile(BANNER_PATH)
+    await message.answer_photo(
+        photo,
+        caption=t(key, name=esc(user.first_name or user.display_name)),
+        reply_markup=shop_kb(t, services.ctx.settings.webapp_url),
+    )
 
 
 @router.message(CommandStart())
@@ -31,9 +48,10 @@ async def cmd_start(
     if command.args:
         await services.referrals.attribute(user, is_new=is_new_user, payload=command.args)
         await services.session.commit()
-    name = esc(user.first_name or user.display_name)
-    key = "welcome.new" if is_new_user else "welcome.back"
-    await message.answer(t(key, name=name), reply_markup=main_menu(t))
+    if not is_new_user:
+        # Returning users may still have the old reply-keyboard menu: take it away once.
+        await message.answer("✨", reply_markup=ReplyKeyboardRemove())
+    await send_shop_home(message, services, user, t, "welcome.new" if is_new_user else "welcome.back")
 
 
 @router.message(Command("language"))
@@ -55,4 +73,4 @@ async def cb_set_language(
     t = Translator(user.language_code)
     await callback.answer(t("language.changed"))
     if isinstance(callback.message, Message):
-        await callback.message.answer(t("home"), reply_markup=main_menu(t))
+        await send_shop_home(callback.message, services, user, t, "welcome.back")

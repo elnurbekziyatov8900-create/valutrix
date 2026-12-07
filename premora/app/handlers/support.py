@@ -45,6 +45,14 @@ async def menu_support(message: Message, state: FSMContext, services: Services, 
     await _support_home(message, services, t, "support.title")
 
 
+@router.callback_query(NavCB.filter(F.action == "support"))
+async def cb_support_home(
+    callback: CallbackQuery, state: FSMContext, services: Services, t: Translator
+) -> None:
+    await state.clear()
+    await _support_home(callback, services, t, "support.title")
+
+
 @router.message(Command("paysupport"))
 async def cmd_paysupport(
     message: Message, state: FSMContext, services: Services, user: User, t: Translator

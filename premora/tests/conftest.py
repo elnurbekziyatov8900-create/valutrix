@@ -39,14 +39,10 @@ ADMIN_ID = 900_000_001
 # --- fakes ------------------------------------------------------------------------------
 @dataclass
 class FakeGateway:
-    """Stands in for Telegram's payments API."""
+    """Stands in for Telegram's payments API (refunds of legacy Stars payments)."""
 
-    invoices: list[dict[str, Any]] = field(default_factory=list)
     refunds: list[dict[str, Any]] = field(default_factory=list)
     fail_refund: bool = False
-
-    async def send_invoice(self, **kwargs: Any) -> None:
-        self.invoices.append(kwargs)
 
     async def refund(self, *, user_id: int, telegram_payment_charge_id: str) -> None:
         if self.fail_refund:

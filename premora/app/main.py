@@ -16,7 +16,13 @@ from aiogram.enums import ParseMode
 from aiogram.fsm.storage.base import BaseStorage
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.fsm.storage.redis import RedisStorage
-from aiogram.types import BotCommand, BotCommandScopeChat, BotCommandScopeDefault
+from aiogram.types import (
+    BotCommand,
+    BotCommandScopeChat,
+    BotCommandScopeDefault,
+    MenuButtonWebApp,
+    WebAppInfo,
+)
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler
 from aiohttp import web
 from redis.asyncio import Redis
@@ -27,7 +33,7 @@ from app.config import Settings, get_settings
 from app.database.session import create_engine, create_session_factory
 from app.fulfillment import FulfillmentRegistry
 from app.fulfillment.telegram import TelegramGiftProvider, TelegramPremiumGiftProvider
-from app.handlers import errors, navigation, orders, payments, products, start, support
+from app.handlers import errors, navigation, stars_legacy, start, support
 from app.handlers.admin import build_admin_router
 from app.logger import configure_logging, get_logger
 from app.middlewares import DatabaseMiddleware, ThrottlingMiddleware, UserContextMiddleware
@@ -42,24 +48,22 @@ log = get_logger(__name__)
 
 USER_COMMANDS = {
     "en": [
-        ("start", "Main menu"),
+        ("start", "Open the shop"),
         ("support", "Contact support"),
-        ("paysupport", "Payment help"),
         ("language", "Change language"),
     ],
     "uz": [
-        ("start", "Asosiy menyu"),
+        ("start", "Do'konni ochish"),
         ("support", "Qo'llab-quvvatlash"),
-        ("paysupport", "To'lov bo'yicha yordam"),
         ("language", "Tilni o'zgartirish"),
     ],
     "ru": [
-        ("start", "Главное меню"),
+        ("start", "Открыть магазин"),
         ("support", "Поддержка"),
-        ("paysupport", "Помощь с оплатой"),
         ("language", "Сменить язык"),
     ],
 }
+MENU_BUTTON_TEXT = "Do'kon"
 
 
 def build_dispatcher(ctx: AppContext, storage: BaseStorage) -> Dispatcher:
@@ -77,12 +81,9 @@ def build_dispatcher(ctx: AppContext, storage: BaseStorage) -> Dispatcher:
     for observer in (dp.message, dp.callback_query):
         observer.outer_middleware(throttling)
         observer.outer_middleware(user_context)
-    dp.pre_checkout_query.outer_middleware(user_context)
 
     dp.include_router(errors.router)
-    dp.include_routers(
-        start.router, navigation.router, products.router, payments.router, orders.router, support.router
-    )
+    dp.include_routers(start.router, navigation.router, support.router, stars_legacy.router)
     dp.include_router(build_admin_router())
     dp.include_router(errors.fallback_router)  # must stay last
     return dp
@@ -102,6 +103,16 @@ async def set_commands(bot: Bot, settings: Settings) -> None:
             await bot.set_my_commands(admin_commands, scope=BotCommandScopeChat(chat_id=admin_id))
         except Exception as exc:  # admin has not started the bot yet
             log.info("commands.admin_scope_skipped", admin_id=admin_id, error=str(exc))
+
+
+async def set_menu_button(bot: Bot, settings: Settings) -> None:
+    """The chat menu button opens the Mini App (when its public URL is configured)."""
+    if not settings.webapp_url:
+        log.warning("webapp.url_missing", hint="set WEBAPP_URL to show the shop button")
+        return
+    await bot.set_chat_menu_button(
+        menu_button=MenuButtonWebApp(text=MENU_BUTTON_TEXT, web_app=WebAppInfo(url=settings.webapp_url))
+    )
 
 
 async def run() -> None:
@@ -147,6 +158,10 @@ async def run() -> None:
     if me.username and me.username.lower() != settings.bot_username.lower():
         log.warning("bot_username.mismatch", configured=settings.bot_username, actual=me.username)
     await set_commands(bot, settings)
+    try:
+        await set_menu_button(bot, settings)
+    except Exception as exc:  # a bad URL must not stop the bot
+        log.error("webapp.menu_button_failed", error=str(exc))
 
     web_app = build_web_app(ctx)
     allowed_updates = dp.resolve_used_update_types()
