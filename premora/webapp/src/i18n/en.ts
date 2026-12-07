@@ -167,6 +167,15 @@ const en: Messages = {
   "terms.text":
     "PREMORA sells digital goods (Telegram Stars, Premium, gifts). Purchases are paid from your wallet; the wallet is topped up by card transfer confirmed by an administrator, or via Payme or Click. Orders are delivered after payment; if delivery is impossible, the money returns to your wallet. For questions, write to “Support” in the bot.",
 
+  "orders.all": "All",
+  "card.too_large": "File is too large (10 MB max).",
+  "card.not_image": "Please upload an image (screenshot or photo).",
+  "card.amount": "Exact amount",
+  "card.brands": "Humo · Uzcard · Visa · Mastercard",
+  "topup.invalid_amount": "Amount must be between {min} and {max}.",
+  "topup.open_again": "Open the payment page",
+  "topup.reason": "Reason: {reason}",
+  "profile.language_changed": "Language changed",
   "notFound.title": "Page not found",
 };
 

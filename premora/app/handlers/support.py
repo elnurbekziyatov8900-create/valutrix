@@ -30,7 +30,9 @@ def _extract(message: Message) -> tuple[str | None, str | None, str | None]:
     return message.text, None, None
 
 
-async def _support_home(event: Message | CallbackQuery, services: Services, t: Translator, key: str) -> None:
+async def send_support_home(
+    event: Message | CallbackQuery, services: Services, t: Translator, key: str
+) -> None:
     text = t(key)
     username = await services.config.get("support_username")
     if username:
@@ -42,15 +44,15 @@ async def _support_home(event: Message | CallbackQuery, services: Services, t: T
 @router.message(MenuButton("menu.support"))
 async def menu_support(message: Message, state: FSMContext, services: Services, t: Translator) -> None:
     await state.clear()
-    await _support_home(message, services, t, "support.title")
+    await send_support_home(message, services, t, "support.title")
 
 
 @router.callback_query(NavCB.filter(F.action == "support"))
-async def cb_support_home(
+async def cbsend_support_home(
     callback: CallbackQuery, state: FSMContext, services: Services, t: Translator
 ) -> None:
     await state.clear()
-    await _support_home(callback, services, t, "support.title")
+    await send_support_home(callback, services, t, "support.title")
 
 
 @router.message(Command("paysupport"))

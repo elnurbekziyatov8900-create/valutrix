@@ -11,6 +11,7 @@ from aiogram.types import CallbackQuery, FSInputFile, Message, ReplyKeyboardRemo
 
 from app.database.models import User
 from app.handlers.common import show
+from app.handlers.support import send_support_home
 from app.i18n import Translator
 from app.keyboards.callbacks import LangCB, NavCB
 from app.keyboards.user import language_kb, shop_kb
@@ -21,6 +22,7 @@ router = Router(name="start")
 router.message.filter(F.chat.type == "private")
 
 BANNER_PATH = Path(__file__).resolve().parent.parent / "assets" / "banner.jpg"
+SUPPORT_PAYLOAD = "support"  # t.me/<bot>?start=support, used by the Mini App
 
 
 async def send_shop_home(message: Message, services: Services, user: User, t: Translator, key: str) -> None:
@@ -45,6 +47,10 @@ async def cmd_start(
     is_new_user: bool,
 ) -> None:
     await state.clear()
+    if command.args == SUPPORT_PAYLOAD:
+        # The Mini App's "Yordam" button: straight to support, no referral attribution.
+        await send_support_home(message, services, t, "support.title")
+        return
     if command.args:
         await services.referrals.attribute(user, is_new=is_new_user, payload=command.args)
         await services.session.commit()

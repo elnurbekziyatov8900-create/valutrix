@@ -40,7 +40,7 @@ def _user(user_id: int = 901) -> TgUser:
     return TgUser(id=user_id, is_bot=False, first_name="Zarina", username="zarina", language_code="uz")
 
 
-def _start(update_id: int = 1, user_id: int = 901) -> Update:
+def _start(update_id: int = 1, user_id: int = 901, text: str = "/start") -> Update:
     return Update(
         update_id=update_id,
         message=Message(
@@ -48,7 +48,7 @@ def _start(update_id: int = 1, user_id: int = 901) -> Update:
             date=datetime.now(UTC),
             chat=Chat(id=user_id, type="private"),
             from_user=_user(user_id),
-            text="/start",
+            text=text,
         ),
     )
 
@@ -164,3 +164,17 @@ def test_order_notice_opens_order_in_mini_app() -> None:
     assert rows[0][0].web_app.url == WEBAPP + "#/orders/PRM-ABC123"
     fallback = [b for row in order_notice_kb(t, "PRM-ABC123", None).inline_keyboard for b in row]
     assert all(b.web_app is None for b in fallback)
+
+
+async def test_start_support_payload_opens_support(
+    ctx: AppContext, dispatcher: Dispatcher, bot_session: RecordingSession
+) -> None:
+    """The Mini App's "Yordam" link (``?start=support``) lands on the support home, not a referral."""
+    await dispatcher.feed_update(ctx.bot, _start(text="/start support"))
+    last = bot_session.requests[-1]
+    assert isinstance(last, SendMessage)
+    assert Translator("uz")("support.title")[:20] in last.text
+    assert not bot_session.sent_photos()
+    async with ctx.session_factory() as session:
+        user = await Services(session, ctx).users.get(901)
+        assert user is not None and user.referral_payload is None

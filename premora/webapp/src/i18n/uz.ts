@@ -166,6 +166,15 @@ const uz = {
   "terms.text":
     "PREMORA raqamli mahsulotlarni (Telegram Stars, Premium, sovg'alar) sotadi. To'lov hamyon orqali amalga oshiriladi; hamyon admin tasdiqlagan karta o'tkazmasi, Payme yoki Click orqali to'ldiriladi. Buyurtma to'langach yetkaziladi; yetkazib bo'lmasa, pul hamyonga qaytariladi. Savollar bo'yicha botdagi «Yordam» bo'limiga yozing.",
 
+  "orders.all": "Hammasi",
+  "card.too_large": "Fayl juda katta (10 MB dan oshmasin).",
+  "card.not_image": "Faqat rasm yuklang (skrinshot yoki foto).",
+  "card.amount": "Aniq summa",
+  "card.brands": "Humo · Uzcard · Visa · Mastercard",
+  "topup.invalid_amount": "Summa {min} dan {max} gacha bo'lishi kerak.",
+  "topup.open_again": "To'lov sahifasini ochish",
+  "topup.reason": "Sabab: {reason}",
+  "profile.language_changed": "Til o'zgartirildi",
   "notFound.title": "Sahifa topilmadi",
 } as const;
 

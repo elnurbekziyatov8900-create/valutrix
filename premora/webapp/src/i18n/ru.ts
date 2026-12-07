@@ -167,6 +167,15 @@ const ru: Messages = {
   "terms.text":
     "PREMORA продаёт цифровые товары (Telegram Stars, Premium, подарки). Оплата — с кошелька; кошелёк пополняется переводом на карту с подтверждением администратора, через Payme или Click. Заказ доставляется после оплаты; если доставка невозможна, деньги возвращаются в кошелёк. По вопросам пишите в раздел «Поддержка» в боте.",
 
+  "orders.all": "Все",
+  "card.too_large": "Файл слишком большой (не более 10 МБ).",
+  "card.not_image": "Загрузите изображение (скриншот или фото).",
+  "card.amount": "Точная сумма",
+  "card.brands": "Humo · Uzcard · Visa · Mastercard",
+  "topup.invalid_amount": "Сумма должна быть от {min} до {max}.",
+  "topup.open_again": "Открыть страницу оплаты",
+  "topup.reason": "Причина: {reason}",
+  "profile.language_changed": "Язык изменён",
   "notFound.title": "Страница не найдена",
 };
 

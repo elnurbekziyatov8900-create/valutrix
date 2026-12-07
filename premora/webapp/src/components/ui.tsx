@@ -229,7 +229,7 @@ export function Field({
     <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       {label && <span className={s.label}>{label}</span>}
       <span className={s.field}>
-        <input className={s.fieldInput} ref={inputRef} {...input} />
+        <input {...input} className={cx(s.fieldInput, input.className)} ref={inputRef} />
         {trailing}
       </span>
     </label>
