@@ -249,4 +249,7 @@ TEXTS: dict[str, str] = {
     "start.open_shop": "🛍 Открыть магазин",
     "btn.help": "💬 Помощь",
     "btn.open_order": "📦 Открыть заказ",
+    "product.premium_description": "Официальная подписка Telegram Premium — бот дарит её прямо на аккаунт.",
+    "product.stars_description": "Stars на аккаунт отправит наша команда, обычно за несколько минут.",
+    "product.gifts_description": "Официальный подарок Telegram — бот отправит его прямо в профиль.",
 }

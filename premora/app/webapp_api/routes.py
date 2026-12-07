@@ -53,11 +53,11 @@ async def patch_me(request: web.Request) -> web.Response:
 
 @routes.get(f"{PREFIX}/catalog")
 async def get_catalog(request: web.Request) -> web.Response:
-    async with api_user(request) as (_, _user, services, _t):
+    async with api_user(request) as (_, _user, services, t):
         categories = []
         for category in await services.products.list_categories():
             products = await services.products.list_products(category.id)
-            categories.append(category_json(category, products))
+            categories.append(category_json(category, products, t))
         return web.json_response({"categories": categories}, headers={"Cache-Control": "no-store"})
 
 

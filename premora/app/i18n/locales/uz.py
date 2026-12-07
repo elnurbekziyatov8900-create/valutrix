@@ -250,4 +250,7 @@ TEXTS: dict[str, str] = {
     "start.open_shop": "🛍 Do'konni ochish",
     "btn.help": "💬 Yordam",
     "btn.open_order": "📦 Buyurtmani ko'rish",
+    "product.premium_description": "Rasmiy Telegram Premium obunasi — bot uni to'g'ridan-to'g'ri akkauntga sovg'a qiladi.",
+    "product.stars_description": "Stars'ni jamoamiz akkauntga yuboradi, odatda bir necha daqiqada.",
+    "product.gifts_description": "Rasmiy Telegram sovg'asi — bot uni to'g'ridan-to'g'ri profilga yuboradi.",
 }

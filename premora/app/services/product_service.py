@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.models import DeliveryMethod, Product, ProductCategory, ProductVariant
@@ -15,6 +17,7 @@ from app.services.errors import NotFoundError, ProductUnavailableError, Validati
 # Bot API giftPremiumSubscription: fixed Stars cost per subscription length.
 PREMIUM_GIFT_STAR_COST: dict[int, int] = {3: 1000, 6: 1500, 12: 2500}
 MAX_PRICE = 1_000_000
+GIFTS_DESCRIPTION = "Official Telegram gifts, sent directly to your profile by PREMORA."
 
 
 @dataclass(slots=True, frozen=True)
@@ -30,6 +33,36 @@ class GiftSync:
     product: Product
     created: list[ProductVariant]
     updated: int
+    raised: list[ProductVariant] = field(default_factory=list)
+
+
+@dataclass(slots=True, frozen=True)
+class Package:
+    """One standard package of a product the shop sells for Stars it pays (or spends) itself."""
+
+    key: int  # months for Premium, Stars for Stars
+    name: str
+    quantity: int
+    star_cost: int
+    fulfillment_data: dict[str, Any]
+
+
+@dataclass(slots=True, frozen=True)
+class PackageSpec:
+    category_slug: str
+    delivery_method: DeliveryMethod
+    product_name: str
+    description: str
+    packages: tuple[Package, ...]
+    key: Callable[[ProductVariant], int]  # which package a variant is
+    star_cost: Callable[[ProductVariant], int]  # what a variant costs in Stars (0 = unknown)
+
+
+@dataclass(slots=True)
+class PackageSync:
+    product: Product
+    created: list[ProductVariant]
+    raised: list[ProductVariant]
 
 
 def gift_price(star_count: int, *, star_price: int, markup_percent: int) -> int:
@@ -308,7 +341,7 @@ class ProductService:
             product = Product(
                 category_id=category.id,
                 name="Telegram Gifts",
-                description="Official Telegram gifts, sent directly to your profile by PREMORA.",
+                description=GIFTS_DESCRIPTION,
                 delivery_method=DeliveryMethod.TELEGRAM_GIFT,
             )
             self.session.add(product)
@@ -318,6 +351,7 @@ class ProductService:
         by_gift = {str(v.fulfillment_data.get("gift_id")): v for v in product.variants}
         names = {v.name for v in product.variants}
         created: list[ProductVariant] = []
+        raised: list[ProductVariant] = []
         updated = 0
         for index, gift in enumerate(sorted(gifts, key=lambda g: g.star_count)):
             price = gift_price(gift.star_count, star_price=star_price, markup_percent=markup_percent)
@@ -348,6 +382,7 @@ class ProductService:
                 existing.is_active = True
                 if existing.price < gift.star_count * star_price:  # never sell below what it costs us
                     existing.price = price
+                    raised.append(existing)
                 updated += 1
         live_ids = {g.gift_id for g in gifts}
         for gift_id, variant in by_gift.items():
@@ -361,7 +396,77 @@ class ProductService:
             details={"created": len(created), "updated": updated},
         )
         await self.session.commit()
-        return GiftSync(product, created, updated)
+        return GiftSync(product, created, updated, raised)
+
+    async def sync_packages(
+        self, spec: PackageSpec, *, star_price: int, markup_percent: int, actor_id: int, create: bool
+    ) -> PackageSync | None:
+        """Keep a Stars-cost product priced: no variant sells below what it costs in Stars.
+
+        With ``create`` (an admin's press) the product and any missing standard package are added;
+        a background run only fixes prices, so a package an admin removed stays removed.
+        Returns ``None`` when the product does not exist and ``create`` is off.
+        """
+        category = await self.repo.get_category_by_slug(spec.category_slug)
+        if category is None:
+            raise NotFoundError(f"{spec.category_slug} category")
+        products = await self.repo.list_products(category.id, only_available=False)
+        product = next((p for p in products if p.delivery_method is spec.delivery_method), None)
+        if product is None:
+            if not create:
+                return None
+            product = Product(
+                category_id=category.id,
+                name=spec.product_name,
+                description=spec.description,
+                delivery_method=spec.delivery_method,
+            )
+            self.session.add(product)
+            await self.session.flush()
+            product = await self.admin_get_product(product.id)
+
+        def price_for(stars: int) -> int:
+            return gift_price(stars, star_price=star_price, markup_percent=markup_percent)
+
+        stmt = (
+            select(ProductVariant)
+            .where(ProductVariant.product_id == product.id)
+            .execution_options(populate_existing=True)
+        )
+        variants = list((await self.session.execute(stmt)).scalars())
+        raised: list[ProductVariant] = []
+        for variant in variants:
+            cost = spec.star_cost(variant)
+            if cost and variant.price < cost * star_price:
+                variant.price = price_for(cost)
+                raised.append(variant)
+        created: list[ProductVariant] = []
+        if create:
+            have = {spec.key(v) for v in variants}
+            names = {v.name for v in variants}
+            for index, package in enumerate(spec.packages):
+                if package.key in have or package.name in names:
+                    continue
+                variant = ProductVariant(
+                    product_id=product.id,
+                    name=package.name,
+                    quantity=package.quantity,
+                    price=price_for(package.star_cost),
+                    fulfillment_data=dict(package.fulfillment_data),
+                    sort_order=index,
+                )
+                self.session.add(variant)
+                created.append(variant)
+        if created or raised:
+            AuditService(self.session).record(
+                "product.packages_sync",
+                actor_id=actor_id,
+                entity_type="product",
+                entity_id=product.id,
+                details={"created": len(created), "raised": [v.id for v in raised]},
+            )
+        await self.session.commit()
+        return PackageSync(product, created, raised)
 
     async def gift_product(self, category_id: int | None = None) -> Product | None:
         """The product that holds Telegram's gifts, once an admin has synced them."""

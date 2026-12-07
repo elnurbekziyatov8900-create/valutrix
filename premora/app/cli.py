@@ -3,7 +3,7 @@
 Commands
 --------
 seed [--demo]                 reference categories + the Birthday bot referral source;
-                              ``--demo`` also adds example products (review prices before enabling!)
+                              ``--demo`` also adds the standard Stars and Premium packages
 source <code> <name> [bot]    create a referral source (a partner bot or campaign channel)
 api-key <code>                rotate the partner API key of a source (printed once)
 links                         print deep links for every source
@@ -21,11 +21,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bootstrap import ensure_reference_data
 from app.config import SHOP_CURRENCY, get_settings
-from app.database.models import DeliveryMethod
-from app.database.repositories import CatalogRepository
 from app.database.session import create_engine, create_session_factory
+from app.services.catalog_sync import PREMIUM, STARS
 from app.services.errors import PremoraError
-from app.services.product_service import PREMIUM_GIFT_STAR_COST, ProductService
+from app.services.product_service import ProductService
 from app.services.referral_service import ReferralService
 
 SYSTEM_ACTOR = 0
@@ -54,59 +53,21 @@ async def _seed(session: AsyncSession, demo: bool) -> None:
     print("Seed complete.")
 
 
-# demo — review before selling (so'm).
-DEMO_PREMIUM_PRICES = {3: 239_000, 6: 319_000, 12: 549_000}
-DEMO_STARS_PRICES = {50: 13_000, 100: 25_000, 250: 62_000, 500: 122_000, 1000: 240_000}
-
-
 async def _seed_demo_products(session: AsyncSession) -> None:
-    catalog = CatalogRepository(session)
+    """The standard Stars and Premium packages, priced like /admin → Products → 🔄 Add standard packages."""
+    settings = get_settings()
     products = ProductService(session)
-    premium = await catalog.get_category_by_slug("premium")
-    stars = await catalog.get_category_by_slug("stars")
-    assert premium is not None and stars is not None
-    existing = await catalog.list_products(premium.id, only_available=False)
-    if any(p.currency == SHOP_CURRENCY for p in existing):
-        print("Demo products already exist — skipped.")
-        return
-
-    product = await products.create_product(
-        category_id=premium.id,
-        name="Telegram Premium",
-        description="Official Telegram Premium subscription, gifted to your account by the bot.",
-        delivery_method=DeliveryMethod.TELEGRAM_PREMIUM_GIFT,
-        actor_id=SYSTEM_ACTOR,
-    )
-    # demo — review before selling. Prices in so'm; adjust in /admin → Products.
-    for months in PREMIUM_GIFT_STAR_COST:
-        await products.add_variant(
-            product.id,
-            name=f"{months} months",
-            quantity=months,
-            price=DEMO_PREMIUM_PRICES[months],
-            fulfillment_data={"month_count": months, "popular": months == 3},
+    for spec in (PREMIUM, STARS):
+        result = await products.sync_packages(
+            spec,
+            star_price=settings.star_price,
+            markup_percent=settings.markup_percent,
             actor_id=SYSTEM_ACTOR,
+            create=True,
         )
-    print("+ demo product Telegram Premium (3/6/12 months)")
-
-    stars_product = await products.create_product(
-        category_id=stars.id,
-        name="Telegram Stars",
-        description="Stars delivered manually by our team (usually within minutes).",
-        delivery_method=DeliveryMethod.MANUAL,
-        actor_id=SYSTEM_ACTOR,
-    )
-    # demo — review before selling. Delivered manually (Fragment) by the operator.
-    for amount, price in DEMO_STARS_PRICES.items():
-        await products.add_variant(
-            stars_product.id,
-            name=f"{amount} Stars",
-            quantity=amount,
-            price=price,
-            fulfillment_data={"popular": amount == 100},
-            actor_id=SYSTEM_ACTOR,
-        )
-    print("+ demo product Telegram Stars (50–1000, so'm prices — review in /admin)")
+        assert result is not None
+        for variant in result.created:
+            print(f"+ {spec.product_name}: {variant.name} — {variant.price} {SHOP_CURRENCY}")
 
 
 async def _source(session: AsyncSession, code: str, name: str, bot: str | None) -> None:

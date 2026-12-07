@@ -6,6 +6,9 @@ from typing import Any
 
 from app.config import SHOP_CURRENCY, Settings
 from app.database.models import Order, OrderStatus, Product, ProductCategory, User
+from app.i18n import Translator
+from app.services.catalog_sync import PREMIUM, STARS
+from app.services.product_service import GIFTS_DESCRIPTION
 
 TOPUP_PRESETS = [20_000, 50_000, 100_000, 200_000, 500_000]
 
@@ -31,8 +34,25 @@ def me_json(user: User, settings: Settings, values: dict[str, Any], methods: lis
 # Telegram gift pictures, proxied by the Mini App API (see routes.gift_image).
 GIFT_IMAGE_URL = "/api/app/gifts/{id}/image"
 
+# Descriptions the shop writes itself (now and in earlier versions) are shown in the customer's
+# language; a description an admin typed is shown as written.
+STANDARD_DESCRIPTIONS: dict[str, str] = {
+    PREMIUM.description: "product.premium_description",
+    "Official Telegram Premium subscription, gifted to your account by the bot.": (
+        "product.premium_description"
+    ),
+    STARS.description: "product.stars_description",
+    "Stars delivered manually by our team (usually within minutes).": "product.stars_description",
+    GIFTS_DESCRIPTION: "product.gifts_description",
+}
 
-def category_json(category: ProductCategory, products: list[Product]) -> dict[str, Any]:
+
+def product_description(product: Product, t: Translator) -> str | None:
+    key = STANDARD_DESCRIPTIONS.get(product.description or "")
+    return t(key) if key else product.description
+
+
+def category_json(category: ProductCategory, products: list[Product], t: Translator) -> dict[str, Any]:
     return {
         "slug": category.slug,
         "name": category.name,
@@ -41,7 +61,7 @@ def category_json(category: ProductCategory, products: list[Product]) -> dict[st
             {
                 "id": p.id,
                 "name": p.name,
-                "description": p.description,
+                "description": product_description(p, t),
                 "delivery": p.delivery_method.value,
                 "variants": [
                     {

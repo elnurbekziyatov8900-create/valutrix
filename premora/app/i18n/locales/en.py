@@ -276,4 +276,7 @@ TEXTS: dict[str, str] = {
     "start.open_shop": "🛍 Open the shop",
     "btn.help": "💬 Help",
     "btn.open_order": "📦 View order",
+    "product.premium_description": "Official Telegram Premium subscription, gifted straight to the account by the bot.",
+    "product.stars_description": "Stars are sent to the account by our team, usually within minutes.",
+    "product.gifts_description": "An official Telegram gift, sent straight to the profile by the bot.",
 }

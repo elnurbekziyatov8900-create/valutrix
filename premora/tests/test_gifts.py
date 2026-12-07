@@ -12,8 +12,8 @@ from sqlalchemy import select
 
 from app.database.models import DeliveryMethod, OrderStatus, ProductVariant
 from app.fulfillment.telegram import TelegramGiftProvider
+from app.services.catalog_sync import gift_price, refresh_catalog, sync_gifts
 from app.services.container import AppContext, Services
-from app.services.gift_catalog import gift_price, refresh_gifts, sync_gifts
 from tests.conftest import ADMIN_ID, ApiClient, RecordingSession, make_product, register
 
 BUYER = 1001
@@ -139,7 +139,7 @@ async def test_refresh_waits_until_an_admin_turns_gifts_on(
 ) -> None:
     offer(bot_session, gift("g-teddy", 15))
 
-    await refresh_gifts(ctx)
+    await refresh_catalog(ctx)
 
     assert calls(bot_session, GetAvailableGifts) == []
 
@@ -151,8 +151,8 @@ async def test_refresh_announces_new_gifts_to_admins_once(
     await sync_gifts(services, actor_id=ADMIN_ID, create_product=True)
     offer(bot_session, gift("g-teddy", 15), gift("g-tree", 50, "🎄"))
 
-    await refresh_gifts(ctx)
-    await refresh_gifts(ctx)
+    await refresh_catalog(ctx)
+    await refresh_catalog(ctx)
 
     announcements = [t for t in bot_session.sent_texts() if "🎄" in (t or "")]
     assert len(announcements) == 1

@@ -11,9 +11,9 @@ from app.database.models import DeliveryMethod, Product, ProductVariant
 from app.handlers.common import show
 from app.keyboards.admin import btn, cancel_kb, cb, confirm_kb, home_row, rows
 from app.keyboards.callbacks import AdminCB
+from app.services.catalog_sync import SPECS, sync_gifts, sync_packages
 from app.services.container import Services
 from app.services.errors import ValidationError
-from app.services.gift_catalog import sync_gifts
 from app.states import AdminStates
 from app.utils.text import esc, money, truncate
 
@@ -131,6 +131,8 @@ async def cb_category(
     buttons.append([btn("➕ Add product", "products", "add", category.id)])
     if category.slug == "gifts":
         buttons.append([btn("🎁 Sync Telegram gifts", "products", "syncgifts", category.id)])
+    elif category.slug in SPECS:
+        buttons.append([btn("🔄 Add standard packages", "products", "syncpkg", category.id)])
     await show(
         callback,
         f"{category.emoji} <b>{esc(category.name)}</b> — {len(products)} products",
@@ -442,6 +444,23 @@ async def cb_sync_gifts(callback: CallbackQuery, services: Services) -> None:
     await callback.answer(
         f"🎁 {len(result.created)} new, {result.updated} updated gifts. "
         "They are refreshed automatically from now on.",
+        show_alert=True,
+    )
+    await _show_product(callback, services, result.product.id)
+
+
+@router.callback_query(AdminCB.filter((F.section == "products") & (F.action == "syncpkg")))
+async def cb_sync_packages(callback: CallbackQuery, callback_data: AdminCB, services: Services) -> None:
+    """Stars or Premium: add the standard packages, priced from their Stars cost."""
+    category = await services.products.repo.get_category(callback_data.id)
+    spec = SPECS.get(category.slug) if category else None
+    if spec is None:
+        await callback.answer()
+        return
+    result = await sync_packages(services, spec, actor_id=callback.from_user.id, create=True)
+    assert result is not None
+    await callback.answer(
+        f"{len(result.created)} new packages, {len(result.raised)} prices raised to cover their Stars cost.",
         show_alert=True,
     )
     await _show_product(callback, services, result.product.id)
