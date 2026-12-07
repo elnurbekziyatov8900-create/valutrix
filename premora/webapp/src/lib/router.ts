@@ -33,11 +33,40 @@ const PATTERNS: Array<[RouteName, RegExp, string[]]> = [
   ["profile", /^\/profile$/, []],
 ];
 
-export function parseHash(hash: string): Route {
-  const raw = hash.replace(/^#/, "") || "/";
-  const [pathPart = "/", queryPart = ""] = raw.split("?", 2);
-  const path = pathPart.startsWith("/") ? pathPart : `/${pathPart}`;
+/**
+ * Split a location hash into the app path and its own query.
+ *
+ * Telegram opens a Mini App with its launch parameters (``tgWebAppData=…&tgWebAppVersion=…``) in the
+ * hash: as the whole hash, or after our path with ``?`` or ``&``. telegram-web-app.js has already read
+ * them, so they are dropped here and never taken for a page.
+ */
+function splitHash(hash: string): { path: string; query: URLSearchParams } {
+  const raw = hash.replace(/^#/, "");
+  const cut = raw.search(/[?&]/);
+  let pathPart = cut < 0 ? raw : raw.slice(0, cut);
+  let queryPart = cut < 0 ? "" : raw.slice(cut + 1);
+  if (pathPart.includes("=")) {
+    // No path at all: the hash is only parameters.
+    queryPart = queryPart ? `${pathPart}&${queryPart}` : pathPart;
+    pathPart = "";
+  }
   const query = new URLSearchParams(queryPart);
+  for (const key of [...query.keys()]) {
+    if (key.startsWith("tgWebApp")) query.delete(key);
+  }
+  const path = pathPart.startsWith("/") ? pathPart : `/${pathPart}`;
+  return { path, query };
+}
+
+/** The hash to show after launch: the app's own path and query, without Telegram's parameters. */
+export function launchHash(hash: string): string {
+  const { path, query } = splitHash(hash);
+  const rest = query.toString();
+  return `#${path}${rest ? `?${rest}` : ""}`;
+}
+
+export function parseHash(hash: string): Route {
+  const { path, query } = splitHash(hash);
   for (const [name, pattern, keys] of PATTERNS) {
     const match = pattern.exec(path);
     if (match) {
@@ -68,7 +97,12 @@ export function back(fallback = "/"): void {
 }
 
 export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseHash(location.hash));
+  const [route, setRoute] = useState(() => {
+    // Clean Telegram's launch parameters out of the address once, so links and "back" stay tidy.
+    const clean = launchHash(location.hash);
+    if (clean !== location.hash) history.replaceState(null, "", clean);
+    return parseHash(clean);
+  });
   useEffect(() => {
     const onChange = () => setRoute(parseHash(location.hash));
     window.addEventListener("hashchange", onChange);
