@@ -20,10 +20,18 @@ export function parseAmount(input: string): number {
 
 const LOCALES: Record<string, string> = { uz: "uz-UZ", ru: "ru-RU", en: "en-GB" };
 
+/** Browsers' uz-UZ data is patchy ("M12"), so Uzbek dates are built by hand. */
+const UZ_MONTHS = ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avg", "sen", "okt", "noy", "dek"];
+
 export function formatDate(iso: string | null | undefined, lang: string, withTime = true): string {
   if (!iso) return "—";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
+  if (lang === "uz") {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const day = `${date.getDate()}-${UZ_MONTHS[date.getMonth()]}`;
+    return withTime ? `${day}, ${pad(date.getHours())}:${pad(date.getMinutes())}` : `${day} ${date.getFullYear()}`;
+  }
   const options: Intl.DateTimeFormatOptions = withTime
     ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }
     : { day: "numeric", month: "short", year: "numeric" };
