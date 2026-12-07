@@ -196,6 +196,8 @@ carry a Content-Security-Policy that only allows framing by `*.telegram.org`.
 | Payme | `PAYME_MERCHANT_ID`, `PAYME_KEY` (`PAYME_TEST_MODE=true` for the sandbox). Webhook: `https://<domain>/payments/payme` | Payme's `PerformTransaction` (Basic auth, constant-time check). Cancelling after perform refunds the wallet. |
 | Click | `CLICK_SERVICE_ID`, `CLICK_MERCHANT_ID`, `CLICK_SECRET_KEY`, `CLICK_MERCHANT_USER_ID`. Prepare URL: `https://<domain>/payments/click/prepare`, Complete URL: `https://<domain>/payments/click/complete` | Click's `complete` call with a valid MD5 `sign_string`. |
 
+`/admin → Settings → 💳 Payment methods` shows which methods are on, which variables each one is still
+missing (names only, never values) and the exact Prepare/Complete/Endpoint URLs to give Click and Payme.
 A method appears in the app only when it is configured. Webhook routes are registered only when their
 credentials are set. A top-up credits the wallet exactly once, whatever the provider retries.
 

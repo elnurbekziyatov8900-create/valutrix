@@ -52,6 +52,7 @@ async def _render(event: CallbackQuery | Message, services: Services, bot: Bot) 
     ]
     buttons.append([btn("⭐ Bot Stars balance", "settings", "stars")])
     buttons.append([btn("🎧 Set support contact", "settings", "support")])
+    buttons.append([btn("💳 Payment methods", "settings", "payments")])
     buttons.append([btn("💳 Top-up cards", "settings", "cards"), btn("🔳 Click QR", "settings", "clickqr")])
     buttons.append([btn("↕️ Limits", "settings", "limits")])
     buttons.append([btn("🖼 Welcome banner", "settings", "banner")])
