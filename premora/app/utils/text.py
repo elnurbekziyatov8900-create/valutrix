@@ -26,6 +26,11 @@ def money(amount: int) -> str:
     return f"{amount:,}".replace(",", " ") + " so'm"
 
 
+def mask_card(number: str) -> str:
+    """``9860123412341234`` → ``•• 1234``"""
+    return f"•• {number[-4:]}" if len(number) >= 4 else number
+
+
 def fmt_dt(value: datetime | None) -> str:
     if value is None:
         return "—"

@@ -13,6 +13,7 @@ SECTIONS = [
     ("👥 Users", "users"),
     ("🛍 Products", "products"),
     ("📦 Orders", "orders"),
+    ("💵 Top-ups", "topups"),
     ("💳 Transactions", "tx"),
     ("📢 Advertisements", "ads"),
     ("🔗 Referral Sources", "refs"),

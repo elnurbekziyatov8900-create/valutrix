@@ -111,5 +111,37 @@ class WalletService:
         self.session.add(tx)
         return tx
 
+    async def adjust(self, user_id: int, delta: int, *, reason: str, actor_id: int) -> User:
+        """Admin correction of a wallet balance (signed so'm amount, reason required)."""
+        from app.database.repositories import UserRepository
+        from app.services.audit_service import AuditService
+        from app.services.errors import NotFoundError
+
+        reason = reason.strip()
+        if delta == 0 or not reason:
+            raise ValidationError("adjustment")
+        user = await UserRepository(self.session).get_for_update(user_id)
+        if user is None:
+            raise NotFoundError("user")
+        kwargs = {
+            "type": TransactionType.ADJUSTMENT,
+            "description": f"Admin adjustment: {reason}",
+            "actor_type": ActorType.ADMIN,
+            "actor_id": actor_id,
+        }
+        if delta > 0:
+            self.credit(user, delta, **kwargs)  # type: ignore[arg-type]
+        else:
+            self.debit(user, -delta, **kwargs)  # type: ignore[arg-type]
+        AuditService(self.session).record(
+            "wallet.adjust",
+            actor_id=actor_id,
+            entity_type="user",
+            entity_id=str(user_id),
+            details={"delta": delta, "reason": reason[:200]},
+        )
+        await self.session.commit()
+        return user
+
     async def history(self, user_id: int, limit: int = 10) -> list[Transaction]:
         return await PaymentRepository(self.session).list_transactions(user_id, limit=limit)

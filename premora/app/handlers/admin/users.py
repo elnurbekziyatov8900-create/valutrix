@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
@@ -9,6 +11,7 @@ from app.handlers.common import show
 from app.keyboards.admin import btn, cancel_kb, cb, home_row, rows
 from app.keyboards.callbacks import AdminCB
 from app.services.container import Services
+from app.services.errors import InsufficientBalanceError
 from app.states import AdminStates
 from app.utils.text import esc, fmt_dt, money, truncate
 
@@ -51,7 +54,10 @@ async def _profile(event: CallbackQuery | Message, services: Services, user_id: 
                 u.user_id,
             )
         ],
-        [btn("📦 Orders", "users", "orders", u.user_id)],
+        [
+            btn("📦 Orders", "users", "orders", u.user_id),
+            btn("💰 Adjust balance", "users", "adjust", u.user_id),
+        ],
         home_row(cb("users")),
     )
     await show(event, profile_text(u, source), markup)
@@ -118,3 +124,41 @@ async def cb_user_orders(callback: CallbackQuery, callback_data: AdminCB, servic
     ]
     text = f"📦 <b>Orders of</b> <code>{callback_data.id}</code>" + ("" if orders else "\n\nNo orders yet.")
     await show(callback, text, rows(*buttons, home_row(cb("users", "view", callback_data.id))))
+
+
+_ADJUST_RE = re.compile(r"^([+-])\s*([\d\s_.,']+?)\s+(\S.{0,199})$", re.DOTALL)
+
+
+@router.callback_query(AdminCB.filter((F.section == "users") & (F.action == "adjust")))
+async def cb_adjust(callback: CallbackQuery, callback_data: AdminCB, state: FSMContext) -> None:
+    await state.set_state(AdminStates.balance_adjust)
+    await state.update_data(adjust_user=callback_data.id)
+    await show(
+        callback,
+        "💰 Send a signed amount in so'm and the reason, e.g.\n"
+        "<code>+15000 compensation for a late order</code>\n<code>-5000 duplicate top-up</code>",
+        cancel_kb(cb("users", "view", callback_data.id)),
+    )
+
+
+@router.message(AdminStates.balance_adjust, F.text)
+async def adjust_input(message: Message, state: FSMContext, services: Services) -> None:
+    user_id = int((await state.get_data())["adjust_user"])
+    match = _ADJUST_RE.match((message.text or "").strip())
+    digits = re.sub(r"[\s_.,']", "", match.group(2)) if match else ""
+    if match is None or not digits.isdigit() or int(digits) == 0:
+        await message.answer(
+            "⚠️ Format: <code>+15000 reason</code> or <code>-5000 reason</code> (a reason is required).",
+            reply_markup=cancel_kb(cb("users", "view", user_id)),
+        )
+        return
+    delta = int(digits) * (1 if match.group(1) == "+" else -1)
+    assert message.from_user
+    try:
+        await services.wallet.adjust(user_id, delta, reason=match.group(3), actor_id=message.from_user.id)
+    except InsufficientBalanceError:
+        await message.answer("⚠️ The balance is lower than that.")
+        return
+    await state.clear()
+    await message.answer(f"✅ Balance changed by {money(delta) if delta > 0 else '−' + money(-delta)}.")
+    await _profile(message, services, user_id)

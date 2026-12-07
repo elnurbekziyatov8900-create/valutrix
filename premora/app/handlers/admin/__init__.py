@@ -15,6 +15,7 @@ from app.handlers.admin import (
     settings,
     stats,
     tickets,
+    topups,
     transactions,
     users,
 )
@@ -30,6 +31,7 @@ def build_admin_router() -> Router:
         users,
         products,
         orders,
+        topups,
         transactions,
         ads,
         referrals,
