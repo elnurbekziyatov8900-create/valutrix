@@ -358,3 +358,31 @@
   text-overflow: ellipsis;
   min-width: 0;
 }
+
+/* ---------- Winter ---------- */
+:global([data-season="winter"]) .tile::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 11px;
+  background: var(--snow-cap) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* The hero becomes a winter night window under a garland. */
+.heroWinter {
+  padding-top: 64px;
+  min-height: 236px;
+  background:
+    radial-gradient(70% 55% at 10% 0%, rgba(61, 220, 170, 0.22) 0%, transparent 70%),
+    radial-gradient(90% 70% at 100% 10%, rgba(109, 91, 255, 0.5) 0%, transparent 65%),
+    radial-gradient(80% 60% at 0% 100%, rgba(224, 168, 78, 0.3) 0%, transparent 60%),
+    linear-gradient(170deg, #12203d 0%, #0a1124 55%, #0b1428 100%);
+  border-color: rgba(190, 224, 255, 0.24);
+}
+
+.heroWinter .heroArt {
+  top: 52px;
+}

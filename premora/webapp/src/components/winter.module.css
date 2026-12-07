@@ -1,0 +1,121 @@
+/* Winter / New Year decorations (only rendered while the season is on). */
+
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+/* ---------- Garland across the hero's top edge ---------- */
+.garland {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 64px;
+  color: #2f4a3e;
+  pointer-events: none;
+}
+
+.garland svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bulb {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  margin: 2px 0 0 -4px;
+  border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.9) 0 18%, var(--glow) 45%);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--glow) 70%, transparent);
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+
+.bulb::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: -3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: #34433a;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 12px 3px color-mix(in srgb, var(--glow) 75%, transparent);
+  }
+  50% {
+    opacity: 0.55;
+    box-shadow: 0 0 3px 0 color-mix(in srgb, var(--glow) 40%, transparent);
+  }
+}
+
+/* ---------- New Year countdown ---------- */
+.countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.countdownLabel {
+  font-size: 13px;
+  font-weight: 700;
+  color: #cfe6ff;
+}
+
+.countdownParts {
+  display: flex;
+  gap: 6px;
+}
+
+.part {
+  min-width: 56px;
+  padding: 6px 8px 5px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(200, 228, 255, 0.1);
+  border: 1px solid rgba(200, 228, 255, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.partValue {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.partUnit {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(220, 236, 255, 0.72);
+}
+
+.celebrate {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: #f7d794;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulb {
+    animation: none;
+  }
+}

@@ -269,3 +269,12 @@
 }
 
 
+
+/* Winter: an icy active tab. */
+:global([data-season="winter"]) .tabItemActive {
+  background: var(--frost);
+}
+
+:global([data-season="winter"]) .tabItemActive svg {
+  color: var(--ice);
+}

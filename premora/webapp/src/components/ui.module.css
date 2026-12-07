@@ -293,3 +293,16 @@
   gap: var(--space-3);
   min-height: 28px;
 }
+
+/* Winter: a cap of snow on the main buttons. */
+:global([data-season="winter"]) .primary::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: -4px;
+  height: 10px;
+  background: var(--snow-cap) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(20, 50, 90, 0.22));
+  pointer-events: none;
+}
