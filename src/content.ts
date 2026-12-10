@@ -291,4 +291,10 @@ export const cv = {
   education: [
     { place: 'PDP University', detail: 'Software Development & Programming', when: '3rd year · present' },
   ],
+  intro: {
+    sound: '/intro.mp3',
+    delayMs: 2000,
+    soundOn: 'Turn sound on',
+    soundOff: 'Turn sound off',
+  },
 };

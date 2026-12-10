@@ -48,6 +48,10 @@ body.cv-mode {
 }
 .cv-tool:hover { border-color: #d4ff3a; transform: translateY(-1px); }
 .cv-tool-main { background: #d4ff3a; color: #0c0d0b; border-color: #d4ff3a; }
+.cv-tool-group { display: flex; gap: 8px; }
+button.cv-tool { cursor: pointer; }
+.cv-tool-icon { padding: 10px 12px; }
+.cv-tool-icon[aria-pressed='true'] { color: #d4ff3a; }
 
 /* paper */
 .cv-paper {
