@@ -8,52 +8,37 @@ function readMuted() {
   try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; }
 }
 
-/* Home page sound: the intro clip and the music start together, `delayMs`
-   after the page opens. Browsers block sound until the visitor interacts with
-   the page, so if playing is refused it is retried on the first tap, click or
-   key press. */
+/* Home page sound: one pre-mixed track (the intro voice is mixed into the
+   music so it lands on the bass hit), started `delayMs` after the page opens.
+   Browsers block sound until the visitor interacts with the page, so if
+   playing is refused it is retried on the first tap, click or key press. */
 export function useSiteSound() {
   const [muted, setMuted] = useState(readMuted);
   const mutedRef = useRef(muted);
   const control = useRef<{ pause: () => void; resume: () => void } | null>(null);
 
   useEffect(() => {
-    const intro = new Audio(sound.intro);
-    const music = new Audio(sound.music);
-    intro.preload = 'auto';
-    music.preload = 'auto';
+    const track = new Audio(sound.src);
+    track.preload = 'auto';
 
-    const playAll = () => {
-      if (mutedRef.current) return;
-      const tracks = [music, ...(intro.ended ? [] : [intro])];
-      Promise.all(tracks.map((a) => a.play())).catch(() => {
-        tracks.forEach((a) => a.pause());
-        waitForGesture();
-      });
+    const play = () => {
+      if (!mutedRef.current) track.play().catch(waitForGesture);
     };
-
     const onGesture = () => {
       stopWaiting();
-      playAll();
+      play();
     };
     const waitForGesture = () => UNLOCK_EVENTS.forEach((e) => window.addEventListener(e, onGesture));
     const stopWaiting = () => UNLOCK_EVENTS.forEach((e) => window.removeEventListener(e, onGesture));
 
-    const startTimer = window.setTimeout(playAll, sound.delayMs);
+    const startTimer = window.setTimeout(play, sound.delayMs);
 
-    control.current = {
-      pause: () => {
-        intro.pause();
-        music.pause();
-      },
-      resume: playAll,
-    };
+    control.current = { pause: () => track.pause(), resume: play };
 
     return () => {
       window.clearTimeout(startTimer);
       stopWaiting();
-      intro.pause();
-      music.pause();
+      track.pause();
       control.current = null;
     };
   }, []);

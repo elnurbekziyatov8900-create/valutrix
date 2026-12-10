@@ -293,10 +293,10 @@ export const cv = {
   ],
 };
 
-/* Home page sound: intro clip and music start together (music is cut to start at 1:08). */
+/* Home page sound: one track — the music from 1:08 with the "Your saviour is here"
+   voice mixed in so the end of "here" lands on the bass hit at 4.9 s. */
 export const sound = {
-  intro: '/intro.mp3',
-  music: '/music.m4a',
+  src: '/home-sound.m4a',
   delayMs: 2000,
   turnOn: 'Turn sound on',
   turnOff: 'Turn sound off',
