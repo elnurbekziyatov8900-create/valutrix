@@ -297,7 +297,7 @@ export const cv = {
    voice mixed in so the end of "here" lands on the bass hit at 4.9 s. */
 export const sound = {
   src: '/home-sound.m4a',
-  delayMs: 2000,
+  delayMs: 1000,
   turnOn: 'Turn sound on',
   turnOff: 'Turn sound off',
 };
