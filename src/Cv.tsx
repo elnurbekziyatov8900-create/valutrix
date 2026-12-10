@@ -1,61 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Download, Github, GraduationCap, Linkedin, Mail, MapPin, Phone, Send, Volume2, VolumeX } from 'lucide-react';
+import { useEffect } from 'react';
+import { ArrowLeft, Download, Github, GraduationCap, Linkedin, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { cv, profile, projects } from './content';
 import './cv.css';
 
 const CV_PDF = '/Elnur-Ziyatov-CV.pdf';
-const MUTE_KEY = 'cv-sound-muted';
-const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchend'] as const;
-
-function readMuted() {
-  try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; }
-}
-
-/* Plays the intro sound once, `delayMs` after the page opens. Browsers block
-   sound until the visitor interacts with the page, so if the timed attempt is
-   refused, the sound plays on the first tap, click or key press instead. */
-function useIntroSound() {
-  const [muted, setMuted] = useState(readMuted);
-  const mutedRef = useRef(muted);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    const audio = new Audio(cv.intro.sound);
-    audio.preload = 'auto';
-    audioRef.current = audio;
-
-    const unlock = () => {
-      stopWaiting();
-      if (!mutedRef.current) audio.play().catch(() => {});
-    };
-    const stopWaiting = () => UNLOCK_EVENTS.forEach((e) => window.removeEventListener(e, unlock));
-
-    const timer = window.setTimeout(() => {
-      if (mutedRef.current) return;
-      audio.play().catch(() => UNLOCK_EVENTS.forEach((e) => window.addEventListener(e, unlock)));
-    }, cv.intro.delayMs);
-
-    return () => {
-      window.clearTimeout(timer);
-      stopWaiting();
-      audio.pause();
-    };
-  }, []);
-
-  const toggle = () => {
-    const next = !mutedRef.current;
-    mutedRef.current = next;
-    setMuted(next);
-    try { localStorage.setItem(MUTE_KEY, next ? '1' : '0'); } catch { /* private mode */ }
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.currentTime = 0;
-    if (next) audio.pause();
-    else audio.play().catch(() => {});
-  };
-
-  return { muted, toggle };
-}
 
 const cvProjects = cv.projects.map((slug) => projects.find((p) => p.slug === slug)!).filter(Boolean);
 
@@ -64,8 +12,6 @@ function Heading({ children }: { children: string }) {
 }
 
 export default function CvPage() {
-  const sound = useIntroSound();
-
   useEffect(() => {
     document.title = `${profile.name} — CV`;
     document.body.classList.add('cv-mode');
@@ -78,21 +24,9 @@ export default function CvPage() {
     <div className="cvp">
       <div className="cv-toolbar">
         <a href="/" className="cv-tool"><ArrowLeft size={16} /> Developer version</a>
-        <div className="cv-tool-group">
-          <button
-            type="button"
-            className="cv-tool cv-tool-icon"
-            onClick={sound.toggle}
-            aria-pressed={!sound.muted}
-            aria-label={sound.muted ? cv.intro.soundOn : cv.intro.soundOff}
-            title={sound.muted ? cv.intro.soundOn : cv.intro.soundOff}
-          >
-            {sound.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-          </button>
-          <a className="cv-tool cv-tool-main" href={CV_PDF} download="Elnur-Ziyatov-CV.pdf">
-            <Download size={16} /> Download PDF
-          </a>
-        </div>
+        <a className="cv-tool cv-tool-main" href={CV_PDF} download="Elnur-Ziyatov-CV.pdf">
+          <Download size={16} /> Download PDF
+        </a>
       </div>
 
       <article className="cv-paper" aria-label={`${profile.name} — résumé`}>

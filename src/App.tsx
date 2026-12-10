@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { ArrowUpRight, Check, Copy, CornerDownLeft, FileText, Search } from 'lucide-react';
-import { about, focus, history, profile, projects, stack, tagline, type Level } from './content';
+import { ArrowUpRight, Check, Copy, CornerDownLeft, FileText, Search, Volume2, VolumeX } from 'lucide-react';
+import { about, focus, history, profile, projects, sound, stack, tagline, type Level } from './content';
+import { useSiteSound } from './useSiteSound';
 
 /* ───────────────────────── sections / files ───────────────────────── */
 
@@ -117,12 +118,23 @@ function TopBar({ active, onPalette }: { active: SectionId; onPalette: () => voi
         <span className="cv-link-long">Simple CV</span>
         <span className="cv-link-short">CV</span>
       </a>
+      <SoundButton />
       <button className="palette-btn" onClick={onPalette} aria-label="Open command palette">
         <Search size={14} />
         <span>Go to…</span>
         <kbd>Ctrl K</kbd>
       </button>
     </header>
+  );
+}
+
+function SoundButton() {
+  const { muted, toggle } = useSiteSound();
+  const label = muted ? sound.turnOn : sound.turnOff;
+  return (
+    <button className="sound-btn" onClick={toggle} aria-pressed={!muted} aria-label={label} title={label}>
+      {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+    </button>
   );
 }
 

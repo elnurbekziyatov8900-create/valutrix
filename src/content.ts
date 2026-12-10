@@ -291,10 +291,14 @@ export const cv = {
   education: [
     { place: 'PDP University', detail: 'Software Development & Programming', when: '3rd year · present' },
   ],
-  intro: {
-    sound: '/intro.mp3',
-    delayMs: 2000,
-    soundOn: 'Turn sound on',
-    soundOff: 'Turn sound off',
-  },
+};
+
+/* Home page sound: intro clip, then the music (already cut to start at 1:08). */
+export const sound = {
+  intro: '/intro.mp3',
+  music: '/music.m4a',
+  delayMs: 2000,
+  gapMs: 1000,
+  turnOn: 'Turn sound on',
+  turnOff: 'Turn sound off',
 };

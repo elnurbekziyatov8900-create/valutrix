@@ -139,6 +139,17 @@ h1, h2, h3, p { margin: 0; }
   transition: border-color 0.15s, color 0.15s;
 }
 .palette-btn:hover { border-color: var(--line-2); color: var(--text); }
+.sound-btn {
+  align-self: center; flex-shrink: 0;
+  display: flex; align-items: center;
+  margin-left: 12px;
+  padding: 6px 8px;
+  background: var(--bg-3); border: 1px solid var(--line); border-radius: 5px;
+  color: var(--dim);
+  transition: border-color 0.15s, color 0.15s;
+}
+.sound-btn:hover { border-color: var(--line-2); color: var(--text); }
+.sound-btn[aria-pressed='true'] { color: var(--accent); }
 /* "Simple CV" — the plain résumé, always visible for non-technical visitors */
 .cv-link {
   align-self: center; flex-shrink: 0;
@@ -560,6 +571,7 @@ main { padding: 0 clamp(20px, 4.5vw, 64px); min-width: 0; }
   .brand { padding: 0 12px; }
   .tab { padding: 0 13px; }
   .palette-btn { padding: 7px; margin: 0 8px; }
+  .sound-btn { padding: 7px; margin-left: 8px; }
   .cv-link { margin-left: 8px; padding: 7px 10px; }
   .cv-link-long { display: none; }
   .cv-link-short { display: inline; }
